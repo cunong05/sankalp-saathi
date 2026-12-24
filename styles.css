@@ -21,3 +21,21 @@ button.primary{background:#e08a00;color:#fff;border-color:#e08a00}
 .story{padding:10px 6px}
 .closing{font-family:Georgia,serif;font-size:22px;color:#38512f}
 footer{text-align:center;color:#8a7458;padding:24px;font-size:14px}
+.steps{list-style:none;padding:0;margin:0 0 14px;display:grid;gap:8px}
+.steps li{background:#fff3df;border:1px solid #f0dcc4;border-radius:12px;padding:10px 14px}
+.when{display:inline-block;background:#e08a00;color:#fff;border-radius:999px;padding:1px 10px;font-size:13px;font-weight:bold;margin-right:8px}
+.chips{margin:4px 0 12px}
+.chip{padding:7px 14px;font-size:14px;background:#fff3df}
+.streak{background:#eef7e8;border:1px solid #b9d3a8;border-radius:12px;padding:10px 14px;font-weight:bold;color:#38512f}
+.timer{font-family:Georgia,serif;font-size:44px;margin:6px 0;color:#38512f}
+.recovery p{margin:6px 0}
+.linklike{border:none;background:none;color:#b45a1b;text-decoration:underline;padding:0;font:inherit;cursor:pointer}
+.sharecard{border:2px solid #e8a558;border-radius:16px;padding:16px;background:linear-gradient(180deg,#fff8ec,#ffe9dd);margin-bottom:14px}
+.sharehead{font-family:Georgia,serif;font-weight:bold;color:#b45a1b;margin:0 0 8px}
+#cardEn{margin:0 0 10px}
+#cardHi{margin:0}
+.history{list-style:none;padding:0;display:flex;gap:8px;flex-wrap:wrap}
+.history li{border-radius:999px;padding:4px 12px;font-size:13px;border:1px solid #d9c3a5;background:#fff}
+.history li.done{background:#eef7e8;border-color:#5b7a4a}
+.history li.recovery{background:#e3f0dc;border-color:#38512f;font-weight:bold}
+.history li.missed{background:#fdeee2;border-color:#e8a558}

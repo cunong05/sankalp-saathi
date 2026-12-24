@@ -45,3 +45,10 @@ Free signup credit is finite. Live mode caps reply length, caches nothing sensit
 ## Demo
 
 GitHub Pages serves this repo in demo mode (full flow, offline logic). Live Sarvam calls need the serverless proxy in `api/sarvam.js` deployed with `SARVAM_API_KEY` set in the hosting environment; the key is never in this repo or the browser.
+
+## Day 2 update (Dec 24, 2026)
+
+- Missed-day recovery is now a full flow: simulate a missed day, start a real 2-minute restart timer, mark it done, and the day counts as a recovery day. Kept days only ever grow; a missed day never resets anyone to zero. History persists in localStorage with a visible last-7-days strip.
+- The bilingual progress card (English + Devanagari Hindi) can be copied or shared as ready-to-paste text with the demo link.
+- Onboarding now shows the 60-second voice flow step by step (say it, we shrink it, confirm day one) with example chips and an automatic small daily target.
+- Tests: 24 assertions in `tests/logic.test.mjs`.

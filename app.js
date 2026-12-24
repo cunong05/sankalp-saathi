@@ -1,9 +1,12 @@
-import { makeDailyTarget, judgeCheckin, replyFor, recoveryPlan, progressCard } from "./logic.js";
+import { onboardingPlan, judgeCheckin, replyFor, recoveryPlan, progressCard, streakSummary } from "./logic.js";
 
 const $ = id => document.getElementById(id);
 const state = JSON.parse(localStorage.getItem("sankalp") || '{"history":[]}');
+if (!Array.isArray(state.history)) state.history = [];
 let target = state.target || null;
+let recoveryTimerId = null;
 const save = () => localStorage.setItem("sankalp", JSON.stringify(state));
+const today = () => new Date().toISOString().slice(0, 10);
 
 async function liveReply(status, lang, text) {
   // Optional live path: serverless proxy holds the key. Any failure = demo reply.
@@ -17,40 +20,88 @@ async function liveReply(status, lang, text) {
   } catch { return replyFor(status, lang); }
 }
 
-$("makeTarget").onclick = () => {
-  target = makeDailyTarget($("resolution").value);
-  if (!target) { $("resolution").focus(); return; }
-  state.target = target; save();
+function showTarget() {
   $("targetTitle").textContent = target.title + " · " + target.minutes + " min";
   $("targetDetail").textContent = target.detail;
   $("step2").classList.remove("hidden");
+}
+
+function renderProgress() {
+  const s = streakSummary(state.history);
+  $("streakLine").textContent = "🌱 " + s.line + (s.recovery ? " Recovery days: " + s.recovery + "." : "");
+  const card = progressCard(state);
+  $("cardEn").textContent = card.en;
+  $("cardHi").textContent = card.hi;
+  $("historyLine").textContent = state.history.length + " check-in(s) saved in this browser. Kept days only ever grow.";
+  $("historyList").innerHTML = state.history.slice(-7).map(h =>
+    `<li class="${h.status}">${h.date.slice(5)} · ${h.status}</li>`).join("");
+}
+
+function showRecovery() {
+  const p = recoveryPlan(target);
+  $("recoveryTitle").textContent = p.title;
+  $("recoveryDetail").textContent = p.detail;
+  $("recoveryTimer").textContent = "2:00";
+  $("startRecovery").disabled = false;
+  $("doneRecovery").disabled = false;
+  $("recovery").classList.remove("hidden");
+}
+
+async function recordCheckin(status, text) {
+  state.history.push({ date: today(), status, text }); save();
+  $("reply").textContent = await liveReply(status, $("lang").value, text);
+  if (status === "missed") showRecovery(); else $("recovery").classList.add("hidden");
+  $("speakReply").classList.remove("hidden");
+  renderProgress();
+  try { // Live Mayura translation when proxy has a key; demo card stays otherwise.
+    const r = await fetch("/api/sarvam", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "translate", text: progressCard(state).en }) });
+    if (r.ok) { const j = await r.json(); if (j.translated_text) $("cardHi").textContent = j.translated_text; }
+  } catch {}
+  $("step3").classList.remove("hidden");
+}
+
+$("makeTarget").onclick = () => {
+  const plan = onboardingPlan($("resolution").value);
+  if (!plan) { $("resolution").focus(); return; }
+  target = plan.target;
+  state.target = target; state.resolution = $("resolution").value.trim(); save();
+  showTarget(); renderProgress();
   $("step2").scrollIntoView({ behavior: "smooth" });
 };
+
+document.querySelectorAll(".chip").forEach(c => c.onclick = () => { $("resolution").value = c.dataset.example; $("resolution").focus(); });
 
 document.querySelectorAll(".quick").forEach(b => b.onclick = () => {
   $("checkin").value = { done: "Done, I finished it today", partial: "Partly done, a little today", missed: "Missed today, no time" }[b.dataset.status];
 });
 
-$("submitCheckin").onclick = async () => {
-  const lang = $("lang").value, text = $("checkin").value;
-  const status = judgeCheckin(text);
-  state.history.push({ date: new Date().toISOString().slice(0, 10), status, text }); save();
-  $("reply").textContent = await liveReply(status, lang, text);
-  if (status === "missed") {
-    const p = recoveryPlan(target);
-    $("recovery").innerHTML = "<strong>" + p.title + "</strong><br>" + p.detail;
-    $("recovery").classList.remove("hidden");
-  } else $("recovery").classList.add("hidden");
-  $("speakReply").classList.remove("hidden");
-  const card = progressCard(state);
-  $("cardEn").textContent = card.en; $("cardHi").textContent = card.hi;
-  try { // Live Mayura translation when proxy has a key; demo card stays otherwise.
-    const r = await fetch("/api/sarvam", { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ action: "translate", text: card.en }) });
-    if (r.ok) { const j = await r.json(); if (j.translated_text) $("cardHi").textContent = j.translated_text; }
-  } catch {}
-  $("historyLine").textContent = state.history.length + " check-in(s) saved in this browser.";
+$("submitCheckin").onclick = () => recordCheckin(judgeCheckin($("checkin").value), $("checkin").value);
+
+// Demo of the hard day: a missed day is recorded, kept days stay, recovery opens.
+$("simulateMissed").onclick = () => recordCheckin("missed", "Simulated missed day (demo)");
+
+$("startRecovery").onclick = () => {
+  let left = 120;
+  $("startRecovery").disabled = true;
+  const tick = () => {
+    $("recoveryTimer").textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+    if (left <= 0) { clearInterval(recoveryTimerId); $("recoveryTimer").textContent = "Done. Mark it below."; return; }
+    left--;
+  };
+  tick();
+  recoveryTimerId = setInterval(tick, 1000);
+};
+
+$("doneRecovery").onclick = async () => {
+  clearInterval(recoveryTimerId);
+  $("doneRecovery").disabled = true;
+  state.history.push({ date: today(), status: "recovery", text: "2-minute restart done" }); save();
+  $("reply").textContent = replyFor("recovery", $("lang").value);
+  $("recoveryTimer").textContent = "✓ Day kept";
+  renderProgress();
   $("step3").classList.remove("hidden");
+  $("step3").scrollIntoView({ behavior: "smooth" });
 };
 
 $("speakReply").onclick = async () => {
@@ -64,7 +115,17 @@ $("speakReply").onclick = async () => {
   } catch { $("reply").textContent += " (Voice reply needs live mode.)"; }
 };
 
-$("copyCard").onclick = () => navigator.clipboard?.writeText($("cardEn").textContent + "\n" + $("cardHi").textContent);
+async function copyShareText() {
+  const text = progressCard(state).shareText;
+  try { await navigator.clipboard.writeText(text); $("copyFeedback").textContent = "Copied. Paste it anywhere: English, Hindi and the demo link."; }
+  catch { $("copyFeedback").textContent = text; }
+}
+$("copyCard").onclick = copyShareText;
+$("shareCard").onclick = async () => {
+  const text = progressCard(state).shareText;
+  if (navigator.share) { try { await navigator.share({ title: "Sankalp Saathi", text }); return; } catch {} }
+  copyShareText();
+};
 
 $("voiceBtn").onclick = () => {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -114,4 +175,4 @@ async function recordTo(targetId, btn) {
 $("recordBtn").onclick = () => recordTo("resolution", $("recordBtn"));
 $("recordCheckin").onclick = () => recordTo("checkin", $("recordCheckin"));
 
-if (target) { $("resolution").value = ""; $("targetTitle").textContent = target.title; $("targetDetail").textContent = target.detail; $("step2").classList.remove("hidden"); }
+if (target) { showTarget(); renderProgress(); if (state.history.length) $("step3").classList.remove("hidden"); }
