@@ -1,0 +1,79 @@
+// Serverless proxy (Vercel-style). The Sarvam key lives ONLY in the
+// SARVAM_API_KEY environment variable on the server, never in the browser.
+// Endpoints/models verified against https://docs.sarvam.ai on 2026-12-24:
+// - Chat: POST https://api.sarvam.ai/v2/chat/completions, model sarvam-105b-conversations
+// - Translate: POST https://api.sarvam.ai/translate, model mayura:v1
+// - TTS: POST https://api.sarvam.ai/text-to-speech, model bulbul:v3, speaker shubh
+// - STT: POST https://api.sarvam.ai/speech-to-text (multipart), model saaras:v4, mode transcribe
+// Auth header for all: api-subscription-key. No key configured = 503, client uses demo mode.
+const BASE = "https://api.sarvam.ai";
+const langCode = lang => (lang === "hi" ? "hi-IN" : "en-IN");
+
+async function sarvam(key, path, init) {
+  const r = await fetch(BASE + path, {
+    ...init,
+    headers: { "api-subscription-key": key, ...(init.headers || {}) }
+  });
+  if (!r.ok) throw new Error("sarvam " + r.status);
+  return r.json();
+}
+const postJson = (key, path, body) =>
+  sarvam(key, path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
+export default async function handler(req, res) {
+  if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
+  const key = process.env.SARVAM_API_KEY;
+  if (!key) return res.status(503).json({ error: "demo mode: no key configured" });
+  const { action, status, lang, text, target } = req.body || {};
+  try {
+    if (action === "checkin") {
+      const prompt = [
+        "You are Sankalp Saathi, a kind voice-first resolution companion.",
+        "Reply in " + (lang === "hi" ? "Hindi" : "English") + ", one or two warm sentences, no punishment for missed days.",
+        "Daily promise: " + (target?.title || "one small step") + ". Check-in status: " + status + ". User said: " + String(text || "").slice(0, 500)
+      ].join("\n");
+      const j = await postJson(key, "/v2/chat/completions", {
+        model: process.env.SARVAM_CHAT_MODEL || "sarvam-105b-conversations",
+        messages: [{ role: "user", content: prompt }], max_tokens: 160, temperature: 0.6
+      });
+      const reply = j.choices?.[0]?.message?.content?.trim();
+      if (!reply) return res.status(502).json({ error: "empty reply" });
+      return res.status(200).json({ reply });
+    }
+    if (action === "translate") {
+      const input = String(text || "").slice(0, 1000);
+      if (!input) return res.status(400).json({ error: "text required" });
+      const j = await postJson(key, "/translate", {
+        input, source_language_code: "en-IN", target_language_code: "hi-IN",
+        speaker_gender: "Female", model: "mayura:v1", mode: "modern-colloquial"
+      });
+      if (!j.translated_text) return res.status(502).json({ error: "empty translation" });
+      return res.status(200).json({ translated_text: j.translated_text });
+    }
+    if (action === "tts") {
+      const input = String(text || "").slice(0, 500);
+      if (!input) return res.status(400).json({ error: "text required" });
+      const j = await postJson(key, "/text-to-speech", {
+        text: input, language_code: langCode(lang), model: "bulbul:v3",
+        speaker: "shubh", output_audio_codec: "mp3"
+      });
+      if (!j.audios?.[0]) return res.status(502).json({ error: "empty audio" });
+      return res.status(200).json({ audio_base64: j.audios[0], mime: "audio/mpeg" });
+    }
+    if (action === "stt") {
+      const { audio_base64, mime } = req.body || {};
+      if (!audio_base64 || String(audio_base64).length > 4000000)
+        return res.status(400).json({ error: "audio_base64 required, max about 3 MB" });
+      const bytes = Buffer.from(String(audio_base64), "base64");
+      const form = new FormData();
+      form.append("file", new Blob([bytes], { type: mime || "audio/wav" }), "checkin.wav");
+      form.append("model", "saaras:v4");
+      form.append("mode", "transcribe");
+      form.append("language_code", langCode(lang));
+      const j = await sarvam(key, "/speech-to-text", { method: "POST", body: form });
+      if (!j.transcript) return res.status(502).json({ error: "empty transcript" });
+      return res.status(200).json({ transcript: j.transcript });
+    }
+    return res.status(400).json({ error: "unknown action" });
+  } catch (e) { return res.status(502).json({ error: "proxy failure" }); }
+}

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sankalp Saathi — one small promise a day</title>
+<link rel="stylesheet" href="styles.css"></head>
+<body>
+<header class="hero">
+  <p class="eyebrow">Sarvam Year-End Hackathon · Voice-first · Hindi + English</p>
+  <h1>New year resolutions fail on the hard days.<br>Sankalp Saathi stays for those.</h1>
+  <p class="sub">Say your resolution out loud. We shrink it into one small daily promise, check in with you by voice, and when a day is missed, we offer a 2-minute recovery instead of a broken streak.</p>
+  <p class="badge" id="modeBadge">Demo mode: works fully offline, no API key needed</p>
+</header>
+
+<main>
+<section class="card" id="step1">
+  <h2>1. Tell us your resolution</h2>
+  <label>Language
+    <select id="lang"><option value="en">English</option><option value="hi">Hindi</option></select>
+  </label>
+  <textarea id="resolution" rows="2" placeholder="I want to walk every morning and call my mother more often"></textarea>
+  <div class="row">
+    <button id="voiceBtn" type="button">🎙 Speak it</button>
+    <button id="recordBtn" type="button">● Record (Sarvam)</button>
+    <button id="makeTarget" class="primary" type="button">Make my small daily promise</button>
+  </div>
+  <p class="hint" id="voiceHint">Speak uses browser recognition. Record sends audio to Sarvam Saaras via the secure proxy in live mode. Typing always works.</p>
+</section>
+
+<section class="card hidden" id="step2">
+  <h2>2. Today's small promise</h2>
+  <p class="target" id="targetTitle"></p>
+  <p id="targetDetail"></p>
+  <h3>Evening check-in</h3>
+  <textarea id="checkin" rows="2" placeholder="Done, I walked for 10 minutes"></textarea>
+  <div class="row">
+    <button data-status="done" class="quick" type="button">Done</button>
+    <button data-status="partial" class="quick" type="button">Partly</button>
+    <button data-status="missed" class="quick" type="button">Missed today</button>
+    <button id="recordCheckin" type="button">● Record check-in</button>
+    <button id="submitCheckin" class="primary" type="button">Check in</button>
+  </div>
+  <p class="reply" id="reply" aria-live="polite"></p>
+  <button id="speakReply" class="hidden" type="button">Hear Saathi reply</button>
+  <div class="recovery hidden" id="recovery"></div>
+</section>
+
+<section class="card hidden" id="step3">
+  <h2>3. Your week, in two languages</h2>
+  <p id="cardEn"></p><p id="cardHi"></p>
+  <button id="copyCard" type="button">Copy progress card</button>
+  <p class="hint" id="historyLine"></p>
+</section>
+
+<section class="story">
+  <h2>Meet Meera</h2>
+  <p>On New Year's morning, Meera says her promise out loud: walk every day, and call her mother more often. Sankalp Saathi remembers it for her.</p>
+  <p>Every morning it asks, gently, in her own language. One busy day she misses. No punishment, no broken streak: just a 2-minute restart, and the promise survives.</p>
+  <p class="closing">This year, do not promise alone.</p>
+  <h2>How it works with Sarvam</h2>
+  <ol>
+    <li><strong>Saaras speech-to-text</strong> hears your resolution and daily check-in in Hindi or English.</li>
+    <li><strong>Sarvam chat</strong> shrinks the goal and judges the check-in kindly.</li>
+    <li><strong>Bulbul text-to-speech</strong> replies in your language.</li>
+    <li><strong>Mayura translation</strong> makes the bilingual progress card.</li>
+  </ol>
+  <p>Live calls go through a serverless proxy, so the API key never reaches the browser. Without a key, this page runs the full flow in demo mode.</p>
+</section>
+</main>
+<footer>Built for the Sarvam Year-End Hackathon, Dec 25–30, 2026. Demo data stays in your browser.</footer>
+<script type="module" src="app.js"></script>
+</body></html>
