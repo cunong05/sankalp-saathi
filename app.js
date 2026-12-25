@@ -1,8 +1,8 @@
 import {
   onboardingPlan, judgeCheckin, replyFor, recoveryPlan, progressCard,
   streakSummary, excusePlan, emptyProofCounts, recordProof, makeDailyTarget
-} from "./logic.js";
-import { activeUiLanguages, normalizeUiLanguage, uiText } from "./i18n.js";
+} from "./logic.js?v=20261225-2";
+import { activeUiLanguages, normalizeUiLanguage, uiText } from "./i18n.js?v=20261225-2";
 
 const $ = id => document.getElementById(id);
 const state = JSON.parse(localStorage.getItem("sankalp") || '{"history":[]}');
@@ -159,7 +159,8 @@ function applyLanguage(nextLang) {
   document.title = t("pageTitle");
   $("lang").value = lang;
   document.querySelectorAll("[data-i18n]").forEach(element => {
-    element.textContent = t(element.dataset.i18n);
+    const value = t(element.dataset.i18n);
+    if (value && value !== element.dataset.i18n) element.textContent = value;
   });
   document.querySelectorAll("[data-i18n-placeholder]").forEach(element => {
     element.placeholder = t(element.dataset.i18nPlaceholder);
