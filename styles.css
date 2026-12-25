@@ -6,9 +6,9 @@ h1,h2,.target{font-family:Georgia,'Noto Serif',serif}
 .statuspill.demo{background:#fff0d6;border-color:#e8a558;color:#7a4510}
 .statuspill.live{background:#e7f5df;border-color:#5b7a4a;color:#2f5525}
 .sessionstrip{margin:0;color:#6d5942;font-size:13px;font-weight:600}
-.hero{padding:30px 20px 18px;max-width:860px;margin:auto;text-align:center;background:linear-gradient(180deg,#ffe9c9,#fff6e9)}
+.hero{padding:30px 12px 18px;max-width:860px;margin:auto;text-align:center;background:linear-gradient(180deg,#ffe9c9,#fff6e9);overflow:hidden}
 .eyebrow{letter-spacing:.12em;text-transform:uppercase;font-size:12px;color:#b45a1b;margin:0 0 8px}
-h1{font-size:clamp(18px,4.55vw,44px);line-height:1.12;margin:8px auto 4px;white-space:nowrap}
+h1{font-size:clamp(17px,4.05vw,44px);line-height:1.12;margin:8px auto 4px;white-space:nowrap}
 .hero-hindi{font-family:'Noto Sans Devanagari',system-ui,sans-serif;font-size:20px;font-weight:700;color:#8a4b16;margin:4px 0}
 .sub{font-size:17px;color:#5b4a38;max-width:680px;margin:8px auto}
 .proofchips{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:14px}
