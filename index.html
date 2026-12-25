@@ -1,82 +1,130 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sankalp Saathi: one small promise a day</title>
+<title data-i18n="pageTitle">Sankalp Saathi: one small promise a day</title>
 <link rel="stylesheet" href="styles.css"></head>
 <body>
+<div class="statusbar" aria-label="Sarvam live or demo status">
+  <p class="statuspill demo" id="modeBadge" aria-live="polite">● Demo mode, sample replies</p>
+  <p class="sessionstrip" id="sessionStrip" aria-live="polite"></p>
+</div>
+
 <header class="hero">
-  <p class="eyebrow">Sarvam Year-End Hackathon · Voice-first · Hindi + English</p>
-  <h1>New year resolutions fail on the hard days.<br>Sankalp Saathi stays for those.</h1>
-  <p class="sub">Say your resolution out loud. We shrink it into one small daily promise, check in with you by voice, and when a day is missed, we offer a 2-minute recovery instead of a broken streak.</p>
-  <p class="badge" id="modeBadge">Demo mode: works fully offline, no API key needed</p>
+  <p class="eyebrow" data-i18n="eyebrow">Sarvam Year-End Hackathon · Voice-first</p>
+  <h1 data-i18n="heroTitle">One small promise. Even on hard days.</h1>
+  <p class="hero-hindi" lang="hi" data-i18n="heroHindi">रोज़ एक छोटा वादा। मुश्किल दिन में भी।</p>
+  <p class="sub" data-i18n="heroSub">Say it out loud. Saathi shrinks it, checks in by voice, and helps you restart in 2 minutes when a day is missed.</p>
+  <div class="proofchips" id="proofChips" aria-live="polite"></div>
 </header>
 
 <main>
 <section class="card" id="step1">
-  <h2>1. Your 60-second voice onboarding</h2>
+  <h2 data-i18n="onboardTitle">1. Your 60-second voice onboarding</h2>
   <ol class="steps" id="onboardSteps">
-    <li><span class="when">0-20s</span><strong>Say it out loud.</strong> One sentence, Hindi or English.</li>
-    <li><span class="when">20-40s</span><strong>We shrink it.</strong> Your big resolution becomes one small daily promise, automatically.</li>
-    <li><span class="when">40-60s</span><strong>Confirm day one.</strong> Today only, 10 minutes or less. Tomorrow, Saathi asks again.</li>
+    <li><span class="when">0-20s</span><strong data-i18n="stepSayTitle">Say it out loud.</strong> <span data-i18n="stepSayDetail">One sentence, Hindi or English.</span></li>
+    <li><span class="when">20-40s</span><strong data-i18n="stepShrinkTitle">We shrink it.</strong> <span data-i18n="stepShrinkDetail">Your big resolution becomes one small daily promise.</span></li>
+    <li><span class="when">40-60s</span><strong data-i18n="stepConfirmTitle">Confirm day one.</strong> <span data-i18n="stepConfirmDetail">Today only, 10 minutes or less. Tomorrow, Saathi asks again.</span></li>
   </ol>
-  <label>Language
-    <select id="lang"><option value="en">English</option><option value="hi">Hindi</option></select>
+  <label><span data-i18n="language">Language</span>
+    <select id="lang"></select>
   </label>
-  <textarea id="resolution" rows="2" placeholder="I want to walk every morning and call my mother more often"></textarea>
+  <div class="row voice-row">
+    <button id="recordBtn" class="record" type="button" data-i18n="recordSaaras">● Record with Saaras</button>
+  </div>
+  <label class="type-label" for="resolution" data-i18n="orType">Or type it here</label>
+  <textarea id="resolution" rows="2" data-i18n-placeholder="resolutionPlaceholder" placeholder="I want to walk every morning"></textarea>
   <div class="row chips">
-    <button class="chip" type="button" data-example="I want to walk every morning">Walk every morning</button>
-    <button class="chip" type="button" data-example="I want to read more books this year">Read more books</button>
-    <button class="chip" type="button" data-example="I want to call my mother more often">Call family more</button>
-    <button class="chip" type="button" data-example="I want to save money every week">Save more money</button>
+    <button class="chip" type="button" data-example-key="exampleWalkText" data-i18n="exampleWalk">Walk every morning</button>
+    <button class="chip" type="button" data-example-key="exampleReadText" data-i18n="exampleRead">Read more books</button>
+    <button class="chip" type="button" data-example-key="exampleCallText" data-i18n="exampleCall">Call family more</button>
+    <button class="chip" type="button" data-example-key="exampleSaveText" data-i18n="exampleSave">Save more money</button>
   </div>
   <div class="row">
-    <button id="voiceBtn" type="button">🎙 Speak it</button>
-    <button id="recordBtn" type="button">● Record (Sarvam)</button>
-    <button id="makeTarget" class="primary" type="button">Make my small daily promise</button>
+    <button id="makeTarget" class="primary" type="button" data-i18n="makePromise">Make my small daily promise</button>
   </div>
-  <p class="hint" id="voiceHint">Speak uses browser recognition. Record sends audio to Sarvam Saaras via the secure proxy in live mode. Typing always works.</p>
+  <p class="hint" id="voiceHint" aria-live="polite"></p>
+</section>
+
+<section class="card excuse-card" id="excuseCard">
+  <p class="eyebrow" data-i18n="excuseEyebrow">Stop procrastinating</p>
+  <h2 data-i18n="excuseTitle">Feeling like later?</h2>
+  <p data-i18n="excuseIntro">Name the excuse. Saathi turns it into one kind 2-minute step you can start now.</p>
+  <button id="openExcuse" class="primary" type="button" data-i18n="excuseButton">I will do it later</button>
+
+  <div class="hidden" id="excusePanel">
+    <label for="excuseText" data-i18n="excuseLabel">What is stopping you?</label>
+    <div class="row voice-row">
+      <button id="recordExcuse" class="record" type="button" data-i18n="recordSaaras">● Record with Saaras</button>
+    </div>
+    <label class="type-label" for="excuseText" data-i18n="orType">Or type it here</label>
+    <textarea id="excuseText" rows="2" data-i18n-placeholder="excusePlaceholder" placeholder="I am too tired to start today"></textarea>
+    <div class="row">
+      <button id="makeExcuseStep" class="primary" type="button" data-i18n="excuseMake">Make my 2-minute step</button>
+    </div>
+    <p class="hint" id="excuseHint" aria-live="polite"></p>
+
+    <div class="excuse-plan hidden" id="excusePlan">
+      <h3 data-i18n="excusePlanTitle">Your 2-minute step</h3>
+      <p class="reply" id="excuseReply" aria-live="polite"></p>
+      <p class="timer" id="excuseTimer" aria-live="polite">2:00</p>
+      <div class="row">
+        <button id="startExcuseTimer" class="primary" type="button" data-i18n="excuseStart">Start the 2 minutes</button>
+        <button id="doneExcuse" type="button" data-i18n="excuseDone">I did the 2 minutes</button>
+        <button id="speakExcuse" type="button" data-i18n="excuseHear">Hear the first step</button>
+      </div>
+      <p class="hint" id="excuseVoiceHint" aria-live="polite"></p>
+    </div>
+  </div>
 </section>
 
 <section class="card hidden" id="step2">
-  <h2>2. Today's small promise</h2>
+  <h2 data-i18n="todayTitle">2. Today's small promise</h2>
   <p class="target" id="targetTitle"></p>
   <p id="targetDetail"></p>
   <p class="streak" id="streakLine" aria-live="polite"></p>
-  <h3>Evening check-in</h3>
-  <textarea id="checkin" rows="2" placeholder="Done, I walked for 10 minutes"></textarea>
-  <div class="row">
-    <button data-status="done" class="quick" type="button">Done</button>
-    <button data-status="partial" class="quick" type="button">Partly</button>
-    <button data-status="missed" class="quick" type="button">Missed today</button>
-    <button id="recordCheckin" type="button">● Record check-in</button>
-    <button id="submitCheckin" class="primary" type="button">Check in</button>
+  <h3 data-i18n="checkinTitle">Evening check-in</h3>
+  <div class="row voice-row">
+    <button id="recordCheckin" class="record" type="button" data-i18n="recordSaaras">● Record with Saaras</button>
   </div>
+  <label class="type-label" for="checkin" data-i18n="orType">Or type it here</label>
+  <textarea id="checkin" rows="2" data-i18n-placeholder="checkinPlaceholder" placeholder="Done, I walked for 10 minutes"></textarea>
+  <div class="row">
+    <button data-status="done" class="quick" type="button" data-i18n="quickDone">Done</button>
+    <button data-status="partial" class="quick" type="button" data-i18n="quickPartial">Partly</button>
+    <button data-status="missed" class="quick" type="button" data-i18n="quickMissed">Missed today</button>
+    <button id="submitCheckin" class="primary" type="button" data-i18n="checkinButton">Check in</button>
+  </div>
+  <p class="hint" id="checkinHint" aria-live="polite"></p>
   <p class="reply" id="reply" aria-live="polite"></p>
-  <button id="speakReply" class="hidden" type="button">Hear Saathi reply</button>
+  <button id="speakReply" class="hidden" type="button" data-i18n="hearReply">Hear Saathi reply</button>
+  <p class="hint" id="replyVoiceHint" aria-live="polite"></p>
 
   <div class="recovery hidden" id="recovery">
     <strong id="recoveryTitle"></strong>
     <p id="recoveryDetail"></p>
     <p class="timer" id="recoveryTimer" aria-live="polite">2:00</p>
     <div class="row">
-      <button id="startRecovery" class="primary" type="button">Start my 2-minute restart</button>
-      <button id="doneRecovery" type="button">I did the 2 minutes</button>
+      <button id="startRecovery" class="primary" type="button" data-i18n="startRecovery">Start my 2-minute restart</button>
+      <button id="doneRecovery" type="button" data-i18n="doneRecovery">I did the 2 minutes</button>
     </div>
-    <p class="hint">No punishment. Your kept days stay kept. Finishing this turns today into a recovery day.</p>
+    <p class="hint" data-i18n="recoveryHint">No punishment. Your kept days stay kept. Finishing this turns today into a recovery day.</p>
   </div>
 
-  <p class="hint">Judging the hard day? <button id="simulateMissed" class="linklike" type="button">Simulate a missed day</button> and watch the promise survive it.</p>
+  <p class="hint"><span data-i18n="simulatePrefix">Try the hard day:</span>
+    <button id="simulateMissed" class="linklike" type="button" data-i18n="simulateButton">Simulate a missed day</button>
+    <span data-i18n="simulateSuffix">and watch the promise survive it.</span>
+  </p>
 </section>
 
 <section class="card hidden" id="step3">
-  <h2>3. Your week, in two languages</h2>
+  <h2 data-i18n="weekTitle">3. Your week, in two languages</h2>
   <div class="sharecard">
     <p class="sharehead">Sankalp Saathi · संकल्प साथी</p>
     <p id="cardEn"></p>
     <p id="cardHi" lang="hi"></p>
   </div>
   <div class="row">
-    <button id="copyCard" class="primary" type="button">Copy progress card</button>
-    <button id="shareCard" type="button">Share</button>
+    <button id="copyCard" class="primary" type="button" data-i18n="copyCard">Copy progress card</button>
+    <button id="shareCard" type="button" data-i18n="share">Share</button>
   </div>
   <p class="hint" id="copyFeedback" aria-live="polite"></p>
   <p class="hint" id="historyLine"></p>
@@ -84,20 +132,19 @@
 </section>
 
 <section class="story">
-  <h2>Meet Meera</h2>
-  <p>On New Year's morning, Meera says her promise out loud: walk every day, and call her mother more often. Sankalp Saathi remembers it for her.</p>
-  <p>Every morning it asks, gently, in her own language. One busy day she misses. No punishment, no broken streak: just a 2-minute restart, and the promise survives.</p>
-  <p class="closing">This year, do not promise alone.</p>
-  <h2>How it works with Sarvam</h2>
+  <h2 data-i18n="meeraTitle">Meet Meera</h2>
+  <p data-i18n="meeraBody">On New Year's morning, Meera promises to walk every day. One busy day she misses. No punishment, no broken streak: just a 2-minute restart, and the promise survives.</p>
+  <p class="closing" data-i18n="meeraClosing">This year, do not promise alone.</p>
+  <h2 data-i18n="howTitle">How it works with Sarvam</h2>
   <ol>
-    <li><strong>Saaras speech-to-text</strong> hears your resolution and daily check-in in Hindi or English.</li>
-    <li><strong>Sarvam chat</strong> shrinks the goal and judges the check-in kindly.</li>
-    <li><strong>Bulbul text-to-speech</strong> replies in your language.</li>
-    <li><strong>Mayura translation</strong> makes the bilingual progress card.</li>
+    <li><strong>Saaras</strong> <span data-i18n="howSaaras">hears your resolution, excuse, and daily check-in.</span></li>
+    <li><strong>Sarvam 105B</strong> <span data-i18n="howChat">shrinks the goal and answers the excuse kindly.</span></li>
+    <li><strong>Bulbul</strong> <span data-i18n="howBulbul">speaks the reply in your language.</span></li>
+    <li><strong>Mayura</strong> <span data-i18n="howMayura">makes the bilingual progress card.</span></li>
   </ol>
-  <p>Live calls go through a serverless proxy, so the API key never reaches the browser. Without a key, this page runs the full flow in demo mode.</p>
+  <p data-i18n="howHonest">The status pill always shows whether you are seeing live Sarvam or demo samples.</p>
 </section>
 </main>
-<footer>Built for the Sarvam Year-End Hackathon, Dec 25-30, 2026. Demo data stays in your browser.</footer>
+<footer data-i18n="footer">Built for the Sarvam Year-End Hackathon, Dec 25-30, 2026. Your entries stay in this browser.</footer>
 <script type="module" src="app.js"></script>
 </body></html>

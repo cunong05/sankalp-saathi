@@ -40,6 +40,22 @@ export default async function handler(req, res) {
       if (!reply) return res.status(502).json({ error: "empty reply" });
       return res.status(200).json({ reply });
     }
+    if (action === "excuse") {
+      const prompt = [
+        "You are Sankalp Saathi, a kind voice-first resolution companion.",
+        "Reply in " + (lang === "hi" ? "Hindi in Devanagari script" : "English") + ".",
+        "The user is procrastinating. Name their obstacle with empathy, then give one concrete 2-minute first step that answers that obstacle.",
+        "No shame, no punishment, no long plan. Two or three warm sentences only.",
+        "Daily promise: " + (target?.title || "one small step") + ". User excuse: " + String(text || "").slice(0, 500)
+      ].join("\n");
+      const j = await postJson(key, "/v2/chat/completions", {
+        model: process.env.SARVAM_CHAT_MODEL || "sarvam-105b-conversations",
+        messages: [{ role: "user", content: prompt }], max_tokens: 180, temperature: 0.6
+      });
+      const reply = j.choices?.[0]?.message?.content?.trim();
+      if (!reply) return res.status(502).json({ error: "empty reply" });
+      return res.status(200).json({ reply });
+    }
     if (action === "translate") {
       const input = String(text || "").slice(0, 1000);
       if (!input) return res.status(400).json({ error: "text required" });

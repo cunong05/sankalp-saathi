@@ -1,178 +1,409 @@
-import { onboardingPlan, judgeCheckin, replyFor, recoveryPlan, progressCard, streakSummary } from "./logic.js";
+import {
+  onboardingPlan, judgeCheckin, replyFor, recoveryPlan, progressCard,
+  streakSummary, excusePlan, emptyProofCounts, recordProof, makeDailyTarget
+} from "./logic.js";
+import { activeUiLanguages, normalizeUiLanguage, uiText } from "./i18n.js";
 
 const $ = id => document.getElementById(id);
 const state = JSON.parse(localStorage.getItem("sankalp") || '{"history":[]}');
 if (!Array.isArray(state.history)) state.history = [];
 let target = state.target || null;
+let lang = normalizeUiLanguage(localStorage.getItem("sankalp-lang") || state.lang || "en");
+let proofCounts = emptyProofCounts();
+let proofChips = [{ key: "proofDemo", live: false }];
 let recoveryTimerId = null;
-const save = () => localStorage.setItem("sankalp", JSON.stringify(state));
-const today = () => new Date().toISOString().slice(0, 10);
+let excuseTimerId = null;
+let lastExcuse = "";
+let lastExcuseLive = false;
 
-async function liveReply(status, lang, text) {
-  // Optional live path: serverless proxy holds the key. Any failure = demo reply.
+const save = () => {
+  state.lang = lang;
+  localStorage.setItem("sankalp", JSON.stringify(state));
+  localStorage.setItem("sankalp-lang", lang);
+};
+const today = () => new Date().toISOString().slice(0, 10);
+const t = (key, vars) => uiText(lang, key, vars);
+
+function renderProof() {
+  $("sessionStrip").textContent =
+    `${t("sessionLabel")}: ${proofCounts.heard} ${t("heard")} · ` +
+    `${proofCounts.understood} ${t("understood")} · ` +
+    `${proofCounts.spoken} ${t("spoken")} · ` +
+    `${proofCounts.translated} ${t("translated")}`;
+  $("proofChips").innerHTML = proofChips.slice(-4).map(chip =>
+    `<span class="proofchip ${chip.live ? "live" : "demo"}">${chip.live ? "✓" : "○"} ${t(chip.key)}</span>`
+  ).join("");
+}
+
+function setMode(live) {
+  const pill = $("modeBadge");
+  pill.textContent = t(live ? "livePill" : "demoPill");
+  pill.classList.toggle("live", live);
+  pill.classList.toggle("demo", !live);
+}
+
+function addProofChip(key, live) {
+  const last = proofChips[proofChips.length - 1];
+  if (!last || last.key !== key || last.live !== live) proofChips.push({ key, live });
+  proofChips = proofChips.slice(-8);
+}
+
+function liveProof(type, key) {
+  proofCounts = recordProof(proofCounts, type, true);
+  addProofChip(key, true);
+  // Hearing and understanding are the main content path. Speaking or
+  // translating a demo sample must not turn the whole page live.
+  if (type === "heard" || type === "understood") setMode(true);
+  renderProof();
+}
+
+function demoProof(key = "proofDemo") {
+  proofCounts = recordProof(proofCounts, "understood", false);
+  addProofChip(key, false);
+  setMode(false);
+  renderProof();
+}
+
+async function postSarvam(body) {
+  const response = await fetch("/api/sarvam", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  if (!response.ok) throw new Error("live unavailable");
+  return response.json();
+}
+
+async function liveReply(status, text) {
   try {
-    const r = await fetch("/api/sarvam", { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ action: "checkin", status, lang, text, target }) });
-    if (!r.ok) throw new Error("proxy " + r.status);
-    const j = await r.json();
-    if (j.reply) { $("modeBadge").textContent = "Live mode: Sarvam via secure proxy"; return j.reply; }
-    throw new Error("no reply");
-  } catch { return replyFor(status, lang); }
+    const json = await postSarvam({ action: "checkin", status, lang, text, target });
+    if (!json.reply) throw new Error("empty reply");
+    liveProof("understood", "proofUnderstood");
+    return { text: json.reply, live: true };
+  } catch {
+    demoProof();
+    return { text: replyFor(status, lang), live: false };
+  }
+}
+
+async function liveExcuseReply(excuse) {
+  try {
+    const json = await postSarvam({ action: "excuse", lang, text: excuse, target });
+    if (!json.reply) throw new Error("empty reply");
+    liveProof("understood", "proofUnderstood");
+    return { text: json.reply, live: true };
+  } catch {
+    demoProof();
+    return { text: excusePlan(excuse, target, lang).reply, live: false };
+  }
 }
 
 function showTarget() {
-  $("targetTitle").textContent = target.title + " · " + target.minutes + " min";
+  if (!target) return;
+  $("targetTitle").textContent = target.title + " · " + target.minutes + " " + t("minutes");
   $("targetDetail").textContent = target.detail;
   $("step2").classList.remove("hidden");
 }
 
 function renderProgress() {
-  const s = streakSummary(state.history);
-  $("streakLine").textContent = "🌱 " + s.line + (s.recovery ? " Recovery days: " + s.recovery + "." : "");
+  const summary = streakSummary(state.history, lang);
+  $("streakLine").textContent = "🌱 " + summary.line +
+    (summary.recovery ? " " + t("recoveryDays", { count: summary.recovery }) : "");
   const card = progressCard(state);
   $("cardEn").textContent = card.en;
   $("cardHi").textContent = card.hi;
-  $("historyLine").textContent = state.history.length + " check-in(s) saved in this browser. Kept days only ever grow.";
-  $("historyList").innerHTML = state.history.slice(-7).map(h =>
-    `<li class="${h.status}">${h.date.slice(5)} · ${h.status}</li>`).join("");
+  $("historyLine").textContent = t("historyLine", { count: state.history.length });
+  $("historyList").innerHTML = state.history.slice(-7).map(item =>
+    `<li class="${item.status}">${item.date.slice(5)} · ${t("status" + item.status[0].toUpperCase() + item.status.slice(1))}</li>`
+  ).join("");
 }
 
 function showRecovery() {
-  const p = recoveryPlan(target);
-  $("recoveryTitle").textContent = p.title;
-  $("recoveryDetail").textContent = p.detail;
+  const plan = recoveryPlan(target, lang);
+  $("recoveryTitle").textContent = plan.title;
+  $("recoveryDetail").textContent = plan.detail;
   $("recoveryTimer").textContent = "2:00";
   $("startRecovery").disabled = false;
   $("doneRecovery").disabled = false;
   $("recovery").classList.remove("hidden");
 }
 
-async function recordCheckin(status, text) {
-  state.history.push({ date: today(), status, text }); save();
-  $("reply").textContent = await liveReply(status, $("lang").value, text);
-  if (status === "missed") showRecovery(); else $("recovery").classList.add("hidden");
-  $("speakReply").classList.remove("hidden");
-  renderProgress();
-  try { // Live Mayura translation when proxy has a key; demo card stays otherwise.
-    const r = await fetch("/api/sarvam", { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ action: "translate", text: progressCard(state).en }) });
-    if (r.ok) { const j = await r.json(); if (j.translated_text) $("cardHi").textContent = j.translated_text; }
-  } catch {}
-  $("step3").classList.remove("hidden");
+async function translateProgressCard() {
+  try {
+    const json = await postSarvam({ action: "translate", text: progressCard(state).en });
+    if (!json.translated_text) throw new Error("empty translation");
+    $("cardHi").textContent = json.translated_text;
+    liveProof("translated", "proofTranslated");
+  } catch {
+    demoProof("proofDemoTranslation");
+  }
 }
 
+async function recordCheckin(status, text) {
+  state.history.push({ date: today(), status, text });
+  save();
+  const result = await liveReply(status, text);
+  $("reply").textContent = result.text;
+  $("replyVoiceHint").textContent = "";
+  if (status === "missed") showRecovery();
+  else $("recovery").classList.add("hidden");
+  $("speakReply").classList.remove("hidden");
+  renderProgress();
+  $("step3").classList.remove("hidden");
+  await translateProgressCard();
+}
+
+function applyLanguage(nextLang) {
+  lang = normalizeUiLanguage(nextLang);
+  document.documentElement.lang = lang;
+  document.title = t("pageTitle");
+  $("lang").value = lang;
+  document.querySelectorAll("[data-i18n]").forEach(element => {
+    element.textContent = t(element.dataset.i18n);
+  });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach(element => {
+    element.placeholder = t(element.dataset.i18nPlaceholder);
+  });
+  $("voiceHint").textContent = t("voiceHint");
+  $("checkinHint").textContent = t("checkinHint");
+  $("excuseHint").textContent = t("excuseHint");
+  if (state.resolution) {
+    target = makeDailyTarget(state.resolution, lang);
+    state.target = target;
+  }
+  save();
+  setMode($("modeBadge").classList.contains("live"));
+  renderProof();
+  if (target) {
+    showTarget();
+    renderProgress();
+    if (!$("recovery").classList.contains("hidden")) showRecovery();
+  }
+  if (lastExcuse && !lastExcuseLive && !$("excusePlan").classList.contains("hidden")) {
+    $("excuseReply").textContent = excusePlan(lastExcuse, target, lang).reply;
+  }
+}
+
+function populateLanguages() {
+  $("lang").innerHTML = activeUiLanguages().map(language =>
+    `<option value="${language.code}">${language.nativeLabel}${language.code === "en" ? "" : " · " + language.label}</option>`
+  ).join("");
+}
+
+$("lang").onchange = () => applyLanguage($("lang").value);
+
 $("makeTarget").onclick = () => {
-  const plan = onboardingPlan($("resolution").value);
-  if (!plan) { $("resolution").focus(); return; }
+  const resolution = $("resolution").value.trim();
+  const plan = onboardingPlan(resolution, lang);
+  if (!plan) {
+    $("voiceHint").textContent = t("resolutionNeedText");
+    $("resolution").focus();
+    return;
+  }
   target = plan.target;
-  state.target = target; state.resolution = $("resolution").value.trim(); save();
-  showTarget(); renderProgress();
+  state.target = target;
+  state.resolution = resolution;
+  save();
+  demoProof("proofLocal");
+  showTarget();
+  renderProgress();
   $("step2").scrollIntoView({ behavior: "smooth" });
 };
 
-document.querySelectorAll(".chip").forEach(c => c.onclick = () => { $("resolution").value = c.dataset.example; $("resolution").focus(); });
+document.querySelectorAll(".chip").forEach(chip => chip.onclick = () => {
+  $("resolution").value = t(chip.dataset.exampleKey);
+  $("resolution").focus();
+});
 
-document.querySelectorAll(".quick").forEach(b => b.onclick = () => {
-  $("checkin").value = { done: "Done, I finished it today", partial: "Partly done, a little today", missed: "Missed today, no time" }[b.dataset.status];
+document.querySelectorAll(".quick").forEach(button => button.onclick = () => {
+  const key = {
+    done: "quickDoneText",
+    partial: "quickPartialText",
+    missed: "quickMissedText"
+  }[button.dataset.status];
+  $("checkin").value = t(key);
 });
 
 $("submitCheckin").onclick = () => recordCheckin(judgeCheckin($("checkin").value), $("checkin").value);
-
-// Demo of the hard day: a missed day is recorded, kept days stay, recovery opens.
 $("simulateMissed").onclick = () => recordCheckin("missed", "Simulated missed day (demo)");
 
-$("startRecovery").onclick = () => {
+function startCountdown(timerId, displayId, startButtonId, doneButtonId, doneTextKey) {
   let left = 120;
-  $("startRecovery").disabled = true;
+  $(startButtonId).disabled = true;
+  $(doneButtonId).disabled = false;
   const tick = () => {
-    $("recoveryTimer").textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
-    if (left <= 0) { clearInterval(recoveryTimerId); $("recoveryTimer").textContent = "Done. Mark it below."; return; }
+    $(displayId).textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+    if (left <= 0) {
+      clearInterval(timerId);
+      $(displayId).textContent = t(doneTextKey);
+      return;
+    }
     left--;
   };
   tick();
-  recoveryTimerId = setInterval(tick, 1000);
+  return setInterval(tick, 1000);
+}
+
+$("startRecovery").onclick = () => {
+  recoveryTimerId = startCountdown(recoveryTimerId, "recoveryTimer", "startRecovery", "doneRecovery", "timerDone");
 };
 
-$("doneRecovery").onclick = async () => {
+$("doneRecovery").onclick = () => {
   clearInterval(recoveryTimerId);
   $("doneRecovery").disabled = true;
-  state.history.push({ date: today(), status: "recovery", text: "2-minute restart done" }); save();
-  $("reply").textContent = replyFor("recovery", $("lang").value);
-  $("recoveryTimer").textContent = "✓ Day kept";
+  state.history.push({ date: today(), status: "recovery", text: "2-minute restart done" });
+  save();
+  $("reply").textContent = replyFor("recovery", lang);
+  $("recoveryTimer").textContent = t("dayKept");
   renderProgress();
   $("step3").classList.remove("hidden");
   $("step3").scrollIntoView({ behavior: "smooth" });
 };
 
-$("speakReply").onclick = async () => {
-  // Live Bulbul TTS via proxy; in demo mode there is no audio, say so plainly.
-  try {
-    const r = await fetch("/api/sarvam", { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ action: "tts", lang: $("lang").value, text: $("reply").textContent }) });
-    if (!r.ok) throw new Error("proxy " + r.status);
-    const j = await r.json();
-    new Audio("data:" + (j.mime || "audio/mpeg") + ";base64," + j.audio_base64).play();
-  } catch { $("reply").textContent += " (Voice reply needs live mode.)"; }
+$("openExcuse").onclick = () => {
+  $("excusePanel").classList.toggle("hidden");
+  if (!$("excusePanel").classList.contains("hidden")) $("excuseText").focus();
 };
+
+$("makeExcuseStep").onclick = async () => {
+  const excuse = $("excuseText").value.trim();
+  if (!excuse) {
+    $("excuseHint").textContent = t("excuseNeedText");
+    $("excuseText").focus();
+    return;
+  }
+  $("makeExcuseStep").disabled = true;
+  try {
+    const result = await liveExcuseReply(excuse);
+    lastExcuse = excuse;
+    lastExcuseLive = result.live;
+    $("excuseReply").textContent = result.text;
+    $("excuseTimer").textContent = "2:00";
+    $("startExcuseTimer").disabled = false;
+    $("doneExcuse").disabled = false;
+    $("excuseVoiceHint").textContent = "";
+    $("excuseHint").textContent = t("excuseHint");
+    $("excusePlan").classList.remove("hidden");
+    $("excusePlan").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } finally {
+    $("makeExcuseStep").disabled = false;
+  }
+};
+
+$("startExcuseTimer").onclick = () => {
+  excuseTimerId = startCountdown(excuseTimerId, "excuseTimer", "startExcuseTimer", "doneExcuse", "excuseTimerDone");
+};
+
+$("doneExcuse").onclick = () => {
+  clearInterval(excuseTimerId);
+  $("doneExcuse").disabled = true;
+  state.history.push({
+    date: today(),
+    status: "recovery",
+    text: "Excuse-to-Action 2-minute step done"
+  });
+  save();
+  $("excuseTimer").textContent = t("dayKept");
+  $("excuseHint").textContent = t("excuseComplete");
+  renderProgress();
+  $("step3").classList.remove("hidden");
+};
+
+async function speakText(text, hintId) {
+  if (!text.trim()) return;
+  try {
+    const json = await postSarvam({ action: "tts", lang, text });
+    if (!json.audio_base64) throw new Error("empty audio");
+    await new Audio("data:" + (json.mime || "audio/mpeg") + ";base64," + json.audio_base64).play();
+    $(hintId).textContent = "";
+    liveProof("spoken", "proofSpoken");
+  } catch {
+    $(hintId).textContent = t("voiceNeedsLive");
+    demoProof();
+  }
+}
+
+$("speakReply").onclick = () => speakText($("reply").textContent, "replyVoiceHint");
+$("speakExcuse").onclick = () => speakText($("excuseReply").textContent, "excuseVoiceHint");
 
 async function copyShareText() {
   const text = progressCard(state).shareText;
-  try { await navigator.clipboard.writeText(text); $("copyFeedback").textContent = "Copied. Paste it anywhere: English, Hindi and the demo link."; }
-  catch { $("copyFeedback").textContent = text; }
+  try {
+    await navigator.clipboard.writeText(text);
+    $("copyFeedback").textContent = t("copied");
+  } catch {
+    $("copyFeedback").textContent = text;
+  }
 }
 $("copyCard").onclick = copyShareText;
 $("shareCard").onclick = async () => {
   const text = progressCard(state).shareText;
-  if (navigator.share) { try { await navigator.share({ title: "Sankalp Saathi", text }); return; } catch {} }
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: "Sankalp Saathi", text });
+      return;
+    } catch {}
+  }
   copyShareText();
 };
 
-$("voiceBtn").onclick = () => {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { $("voiceHint").textContent = "Voice input is not available in this browser. Typing works, and live mode uses Sarvam Saaras."; return; }
-  const rec = new SR();
-  rec.lang = $("lang").value === "hi" ? "hi-IN" : "en-IN";
-  rec.onresult = e => { $("resolution").value = e.results[0][0].transcript; };
-  rec.onerror = () => { $("voiceHint").textContent = "Could not hear that. Please type it instead."; };
-  rec.start();
-};
-
-
-// MediaRecorder -> proxy action stt (Saaras). Demo/no proxy: honest hint, typing stays.
-async function recordTo(targetId, btn) {
+// One voice path everywhere: record, send to Saaras in live mode, and fall
+// back honestly to typing plus a demo label when live voice is unavailable.
+async function recordTo(targetId, button, hintId) {
   if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-    $("voiceHint").textContent = "Recording is not available in this browser. Typing works.";
+    $(hintId).textContent = t("recordingUnavailable");
+    demoProof();
     return;
   }
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    const rec = new MediaRecorder(stream);
+    const recorder = new MediaRecorder(stream);
     const chunks = [];
-    rec.ondataavailable = e => chunks.push(e.data);
-    rec.onstop = async () => {
-      stream.getTracks().forEach(t => t.stop());
-      btn.textContent = btn.dataset.label;
-      const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
-      const buf = new Uint8Array(await blob.arrayBuffer());
-      let bin = ""; buf.forEach(b => bin += String.fromCharCode(b));
+    recorder.ondataavailable = event => chunks.push(event.data);
+    recorder.onstop = async () => {
+      stream.getTracks().forEach(track => track.stop());
+      button.textContent = t("recordSaaras");
+      button.onclick = () => recordTo(targetId, button, hintId);
+      const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      let binary = "";
+      bytes.forEach(byte => binary += String.fromCharCode(byte));
       try {
-        const r = await fetch("/api/sarvam", { method: "POST", headers: { "content-type": "application/json" },
-          body: JSON.stringify({ action: "stt", lang: $("lang").value, mime: blob.type, audio_base64: btoa(bin) }) });
-        if (!r.ok) throw new Error("proxy " + r.status);
-        const j = await r.json();
-        if (!j.transcript) throw new Error("empty");
-        $(targetId).value = j.transcript;
-        $("modeBadge").textContent = "Live mode: Sarvam via secure proxy";
-      } catch { $("voiceHint").textContent = "Live transcription needs the proxy key. Demo mode: please type it, typing always works."; }
+        const json = await postSarvam({
+          action: "stt",
+          lang,
+          mime: blob.type,
+          audio_base64: btoa(binary)
+        });
+        if (!json.transcript) throw new Error("empty transcript");
+        $(targetId).value = json.transcript;
+        $(hintId).textContent = "";
+        liveProof("heard", "proofHeard");
+      } catch {
+        $(hintId).textContent = t("transcriptionDemo");
+        demoProof();
+      }
     };
-    btn.dataset.label = btn.textContent;
-    btn.textContent = "■ Stop recording";
-    btn.onclick = () => { rec.stop(); btn.onclick = () => recordTo(targetId, btn); };
-    rec.start();
-    setTimeout(() => { if (rec.state === "recording") rec.stop(); }, 30000);
-  } catch { $("voiceHint").textContent = "Microphone permission denied. Typing works."; }
+    button.textContent = t("stopRecording");
+    button.onclick = () => recorder.stop();
+    recorder.start();
+    setTimeout(() => {
+      if (recorder.state === "recording") recorder.stop();
+    }, 30000);
+  } catch {
+    $(hintId).textContent = t("microphoneDenied");
+    demoProof();
+  }
 }
-$("recordBtn").onclick = () => recordTo("resolution", $("recordBtn"));
-$("recordCheckin").onclick = () => recordTo("checkin", $("recordCheckin"));
 
-if (target) { showTarget(); renderProgress(); if (state.history.length) $("step3").classList.remove("hidden"); }
+$("recordBtn").onclick = () => recordTo("resolution", $("recordBtn"), "voiceHint");
+$("recordCheckin").onclick = () => recordTo("checkin", $("recordCheckin"), "checkinHint");
+$("recordExcuse").onclick = () => recordTo("excuseText", $("recordExcuse"), "excuseHint");
+
+populateLanguages();
+applyLanguage(lang);
+if (target) {
+  showTarget();
+  renderProgress();
+  if (state.history.length) $("step3").classList.remove("hidden");
+}

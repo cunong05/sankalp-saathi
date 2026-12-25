@@ -1,22 +1,38 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;background:#fff6e9;color:#2b2118;line-height:1.55}
 h1,h2,.target{font-family:Georgia,'Noto Serif',serif}
-.hero{padding:56px 20px 28px;max-width:860px;margin:auto;text-align:center;background:linear-gradient(180deg,#ffe9c9,#fff6e9)}
-.eyebrow{letter-spacing:.12em;text-transform:uppercase;font-size:12px;color:#b45a1b}
-h1{font-size:clamp(30px,5vw,48px);line-height:1.15;margin:12px 0}
-.sub{font-size:18px;color:#5b4a38}
-.badge{display:inline-block;background:#ffe3c2;border:1px solid #e8a558;padding:6px 14px;border-radius:999px;font-size:14px}
+.statusbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:9px 14px;background:rgba(255,246,233,.96);border-bottom:1px solid #f0dcc4;backdrop-filter:blur(8px)}
+.statuspill{margin:0;padding:5px 13px;border-radius:999px;font-size:14px;font-weight:700;border:1px solid}
+.statuspill.demo{background:#fff0d6;border-color:#e8a558;color:#7a4510}
+.statuspill.live{background:#e7f5df;border-color:#5b7a4a;color:#2f5525}
+.sessionstrip{margin:0;color:#6d5942;font-size:13px;font-weight:600}
+.hero{padding:30px 20px 18px;max-width:860px;margin:auto;text-align:center;background:linear-gradient(180deg,#ffe9c9,#fff6e9)}
+.eyebrow{letter-spacing:.12em;text-transform:uppercase;font-size:12px;color:#b45a1b;margin:0 0 8px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.12;margin:8px 0 4px}
+.hero-hindi{font-family:'Noto Sans Devanagari',system-ui,sans-serif;font-size:20px;font-weight:700;color:#8a4b16;margin:4px 0}
+.sub{font-size:17px;color:#5b4a38;max-width:680px;margin:8px auto}
+.proofchips{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:14px}
+.proofchip{border-radius:999px;padding:5px 11px;font-size:13px;font-weight:700;border:1px solid}
+.proofchip.live{background:#eef7e8;border-color:#7aa765;color:#315c26}
+.proofchip.demo{background:#fff3df;border-color:#e8c48f;color:#7a551f}
 main{max-width:760px;margin:auto;padding:0 16px 40px}
-.card{background:#fffdf8;border:1px solid #f0dcc4;border-radius:18px;padding:22px;margin:18px 0;box-shadow:0 6px 24px rgba(120,70,20,.08)}
+.card{background:#fffdf8;border:1px solid #f0dcc4;border-radius:18px;padding:22px;margin:16px 0;box-shadow:0 6px 24px rgba(120,70,20,.08)}
+.excuse-card{background:linear-gradient(180deg,#fffdf8,#fff3df)}
 .hidden{display:none}
 textarea,select{width:100%;padding:12px;border:1px solid #d9c3a5;border-radius:12px;font:inherit;margin:8px 0;background:#fff}
+label{font-weight:600}
+.type-label{display:block;margin-top:12px;color:#6d5942;font-size:14px}
 .row{display:flex;gap:10px;flex-wrap:wrap}
-button{font:inherit;padding:11px 18px;border-radius:999px;border:1px solid #c98a4b;background:#fff;cursor:pointer}
-button.primary{background:#e08a00;color:#fff;border-color:#e08a00}
+.voice-row{margin-top:12px}
+button{font:inherit;padding:11px 18px;border-radius:999px;border:1px solid #c98a4b;background:#fff;cursor:pointer;color:#2b2118}
+button.primary{background:#e08a00;color:#fff;border-color:#e08a00;font-weight:700}
+button.record{background:#fff3df;border-color:#b45a1b;color:#7a3d0d;font-weight:800}
+button:disabled{opacity:.55;cursor:not-allowed}
 .hint{color:#8a7458;font-size:14px}
 .target{font-size:24px;font-weight:bold}
 .reply{font-size:18px}
-.recovery{background:#eef7e8;border:1px solid #5b7a4a;border-radius:12px;padding:14px}
+.recovery,.excuse-plan{background:#eef7e8;border:1px solid #5b7a4a;border-radius:12px;padding:14px;margin-top:16px}
+.excuse-plan{background:#fff8ec;border-color:#e8a558}
 #cardHi{font-family:'Noto Sans Devanagari',system-ui,sans-serif;background:#ffe9dd;border-radius:12px;padding:12px}
 .story{padding:10px 6px}
 .closing{font-family:Georgia,serif;font-size:22px;color:#38512f}
@@ -39,3 +55,10 @@ footer{text-align:center;color:#8a7458;padding:24px;font-size:14px}
 .history li.done{background:#eef7e8;border-color:#5b7a4a}
 .history li.recovery{background:#e3f0dc;border-color:#38512f;font-weight:bold}
 .history li.missed{background:#fdeee2;border-color:#e8a558}
+@media (max-width:560px){
+  .statusbar{justify-content:flex-start}
+  .hero{padding-top:22px}
+  .card{padding:18px}
+  .row button{flex:1 1 auto}
+  .timer{font-size:38px}
+}

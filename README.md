@@ -2,7 +2,7 @@
 
 A voice-first resolution companion that helps you keep one small promise every day, in your own language.
 
-Built for the Sarvam Year-End Hackathon (Dec 25–30, 2026).
+Built for the Sarvam Year-End Hackathon (Dec 25-30, 2026).
 
 ## The problem
 
@@ -13,13 +13,14 @@ New Year resolutions rarely fail from lack of intent. They fail because daily ch
 1. **Voice onboarding (60 seconds):** say your resolution in Hindi or English; it becomes one small, measurable daily promise.
 2. **Daily voice check-in:** report briefly; the reply encourages you in the same language.
 3. **No-punishment missed-day mode:** a missed day triggers a 2-minute recovery version, not a broken streak. This is the core difference from ordinary habit apps.
-4. **Bilingual progress card:** a weekly Hindi + English summary you can share.
-5. **Safe demo mode:** the full flow runs offline with local logic when no API key is configured, so judges can always try it.
+4. **Excuse-to-Action:** tap "I will do it later", name the obstacle by voice or typing, and get one kind 2-minute first step that answers that excuse.
+5. **Bilingual progress card:** a weekly Hindi + English summary you can share.
+6. **Safe demo mode:** the full flow runs offline with local logic when no API key is configured, so judges can always try it.
 
 ## Sarvam products (live mode)
 
-- **Saaras** speech-to-text for onboarding and check-ins
-- **Sarvam chat** to shrink goals and judge check-ins kindly
+- **Saaras** speech-to-text for onboarding, excuses, and check-ins
+- **Sarvam 105B chat** to answer excuses and judge check-ins kindly
 - **Bulbul** text-to-speech for replies in the user's language
 - **Mayura** translation for the bilingual progress card
 
@@ -52,3 +53,12 @@ GitHub Pages serves this repo in demo mode (full flow, offline logic). Live Sarv
 - The bilingual progress card (English + Devanagari Hindi) can be copied or shared as ready-to-paste text with the demo link.
 - Onboarding now shows the 60-second voice flow step by step (say it, we shrink it, confirm day one) with example chips and an automatic small daily target.
 - Tests: 24 assertions in `tests/logic.test.mjs`.
+
+## Stage 1 update (Dec 25, 2026)
+
+- The first screen is shorter, keeps the warm light storytelling style, and shows Hindi in Devanagari immediately.
+- A sticky status pill always says either "Live with Sarvam" or "Demo mode, sample replies". Proof chips name the product that just worked, and the session strip counts heard, understood, spoken, and translated only after successful live calls. Demo fallbacks change the pill and chip back to demo.
+- Recording has one clear path, "Record with Saaras". Typing is the second path. Technical setup language stays in this README, not on the consumer page.
+- Excuse-to-Action is live-ready through the same proxy pattern as check-in and Bulbul speech. Without a live deployment it uses a clearly labelled demo plan, a real 2-minute timer, and a completion report.
+- The UI dictionary architecture is prepared for six common languages: English, Hindi, Bengali, Marathi, Telugu, and Tamil. Stage 1 activates only English and Hindi in the selector, with the full interface following the selected language and the choice saved in the browser. The other four are added in later stages only when their full UI copy is ready.
+- No live Sarvam call was made for this stage 1 code change. Tests: 56 assertions in `tests/logic.test.mjs`.
