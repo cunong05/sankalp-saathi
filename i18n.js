@@ -16,7 +16,8 @@ export const UI_STRINGS = {
   en: {
     pageTitle: "Sankalp Saathi: one small promise a day",
     eyebrow: "Sarvam Year-End Hackathon · Voice-first",
-    heroTitle: "One small promise. Even on hard days.",
+    heroTitleA: "One small promise.",
+    heroTitleB: "Even on hard days.",
     heroHindi: "रोज़ एक छोटा वादा। मुश्किल दिन में भी।",
     heroSub: "Say it out loud. Saathi shrinks it, checks in by voice, and helps you restart in 2 minutes when a day is missed.",
     livePill: "● Live with Sarvam",
@@ -120,7 +121,8 @@ export const UI_STRINGS = {
   hi: {
     pageTitle: "संकल्प साथी: रोज़ एक छोटा वादा",
     eyebrow: "Sarvam Year-End Hackathon · आवाज़ पहले",
-    heroTitle: "रोज़ एक छोटा वादा। मुश्किल दिन में भी।",
+    heroTitleA: "रोज़ एक छोटा वादा।",
+    heroTitleB: "मुश्किल दिन में भी।",
     heroHindi: "One small promise. Even on hard days.",
     heroSub: "अपना संकल्प बोलिए। साथी उसे छोटा करेगा, आवाज़ से हाल पूछेगा, और दिन छूट जाए तो 2 मिनट में फिर शुरुआत कराएगा।",
     livePill: "● Sarvam के साथ लाइव",
