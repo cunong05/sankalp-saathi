@@ -3,7 +3,7 @@
 // Endpoints/models verified against https://docs.sarvam.ai on 2026-12-24:
 // - Chat: POST https://api.sarvam.ai/v2/chat/completions, model sarvam-105b-conversations
 // - Translate: POST https://api.sarvam.ai/translate, model mayura:v1
-// - TTS: POST https://api.sarvam.ai/text-to-speech, model bulbul:v3, speaker shubh
+// - TTS: POST https://api.sarvam.ai/text-to-speech, model bulbul:v3, speaker anushka (female default)
 // - STT: POST https://api.sarvam.ai/speech-to-text (multipart), model saaras:v4, mode transcribe
 // Auth header for all: api-subscription-key. No key configured = 503, client uses demo mode.
 const BASE = "https://api.sarvam.ai";
@@ -74,7 +74,7 @@ export default async function handler(req, res) {
       if (!input) return res.status(400).json({ error: "text required" });
       const j = await postJson(key, "/text-to-speech", {
         text: input, language_code: langCode(lang), model: "bulbul:v3",
-        speaker: "shubh", output_audio_codec: "mp3"
+        speaker: "anushka", output_audio_codec: "mp3"
       });
       if (!j.audios?.[0]) return res.status(502).json({ error: "empty audio" });
       return res.status(200).json({ audio_base64: j.audios[0], mime: "audio/mpeg" });
