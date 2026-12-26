@@ -7,7 +7,10 @@
 // - STT: POST https://api.sarvam.ai/speech-to-text (multipart), model saaras:v4, mode transcribe
 // Auth header for all: api-subscription-key. No key configured = 503, client uses demo mode.
 const BASE = "https://api.sarvam.ai";
-const langCode = lang => (lang === "hi" ? "hi-IN" : "en-IN");
+const LANG_CODES = { en: "en-IN", hi: "hi-IN", bn: "bn-IN", mr: "mr-IN" };
+const LANG_NAMES = { en: "English", hi: "Hindi in Devanagari script", bn: "Bengali in Bengali script", mr: "Marathi in Devanagari script" };
+const langCode = lang => LANG_CODES[lang] || "en-IN";
+const langName = lang => LANG_NAMES[lang] || "English";
 
 async function sarvam(key, path, init) {
   const r = await fetch(BASE + path, {
@@ -29,7 +32,7 @@ export default async function handler(req, res) {
     if (action === "checkin") {
       const prompt = [
         "You are Sankalp Saathi, a kind voice-first resolution companion.",
-        "Reply in " + (lang === "hi" ? "Hindi" : "English") + ", one or two warm sentences, no punishment for missed days.",
+        "Reply in " + langName(lang) + ", one or two warm sentences, no punishment for missed days.",
         "Daily promise: " + (target?.title || "one small step") + ". Check-in status: " + status + ". User said: " + String(text || "").slice(0, 500)
       ].join("\n");
       const j = await postJson(key, "/v2/chat/completions", {
@@ -43,7 +46,7 @@ export default async function handler(req, res) {
     if (action === "excuse") {
       const prompt = [
         "You are Sankalp Saathi, a kind voice-first resolution companion.",
-        "Reply in " + (lang === "hi" ? "Hindi in Devanagari script" : "English") + ".",
+        "Reply in " + langName(lang) + ".",
         "The user is procrastinating. Name their obstacle with empathy, then give one concrete 2-minute first step that answers that obstacle.",
         "No shame, no punishment, no long plan. Two or three warm sentences only.",
         "Daily promise: " + (target?.title || "one small step") + ". User excuse: " + String(text || "").slice(0, 500)

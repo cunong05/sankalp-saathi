@@ -10,7 +10,7 @@ New Year resolutions rarely fail from lack of intent. They fail because daily ch
 
 ## What it does
 
-1. **Voice onboarding (60 seconds):** say your resolution in Hindi or English; it becomes one small, measurable daily promise.
+1. **Voice onboarding (60 seconds):** say your resolution in English, Hindi, Bengali, or Marathi; it becomes one small, measurable daily promise.
 2. **Daily voice check-in:** report briefly; the reply encourages you in the same language.
 3. **No-punishment missed-day mode:** a missed day triggers a 2-minute recovery version, not a broken streak. This is the core difference from ordinary habit apps.
 4. **Excuse-to-Action:** tap "I will do it later", name the obstacle by voice or typing, and get one kind 2-minute first step that answers that excuse.
@@ -26,7 +26,7 @@ New Year resolutions rarely fail from lack of intent. They fail because daily ch
 
 Live calls go through `api/sarvam.js`, a serverless proxy. The key is read from the `SARVAM_API_KEY` environment variable on the server only and never ships to the browser or this repo.
 
-> Verified against https://docs.sarvam.ai on Dec 24, 2026: chat `POST /v2/chat/completions` model `sarvam-105b-conversations`, translate `POST /translate` model `mayura:v1`, text-to-speech `POST /text-to-speech` model `bulbul:v3`, speech-to-text `POST /speech-to-text` (multipart) model `saaras:v4`. Live calls verified Dec 24, 2026: translate 200 (English to Hindi), chat 200 (sarvam-105b-conversations, 58 tokens), text-to-speech 200 (bulbul:v3, 56 characters, 3.66s MP3), speech-to-text 200 (saaras:v4 transcribed that MP3 back exactly). Estimated credit for those three calls: about Rs 0.14 of the Rs 100 free signup credit. Indonesian is not a supported Sarvam language; the demo uses Hindi and English and claims nothing else.
+> Verified against https://docs.sarvam.ai on Dec 24, 2026: chat `POST /v2/chat/completions` model `sarvam-105b-conversations`, translate `POST /translate` model `mayura:v1`, text-to-speech `POST /text-to-speech` model `bulbul:v3`, speech-to-text `POST /speech-to-text` (multipart) model `saaras:v4`. Live calls verified Dec 24, 2026: translate 200 (English to Hindi), chat 200 (sarvam-105b-conversations, 58 tokens), text-to-speech 200 (bulbul:v3, 56 characters, 3.66s MP3), speech-to-text 200 (saaras:v4 transcribed that MP3 back exactly). Estimated credit for those three calls: about Rs 0.14 of the Rs 100 free signup credit. Indonesian is not a supported Sarvam language; the demo UI now runs in English, Hindi, Bengali, and Marathi and claims nothing else.
 
 ## Run locally
 
@@ -62,3 +62,10 @@ GitHub Pages serves this repo in demo mode (full flow, offline logic). Live Sarv
 - Excuse-to-Action is live-ready through the same proxy pattern as check-in and Bulbul speech. Without a live deployment it uses a clearly labelled demo plan, a real 2-minute timer, and a completion report.
 - The UI dictionary architecture is prepared for six common languages: English, Hindi, Bengali, Marathi, Telugu, and Tamil. Stage 1 activates only English and Hindi in the selector, with the full interface following the selected language and the choice saved in the browser. The other four are added in later stages only when their full UI copy is ready.
 - No live Sarvam call was made for this stage 1 code change. Tests: 56 assertions in `tests/logic.test.mjs`.
+
+## Stage 2 update (Dec 26, 2026)
+
+- Bengali (বাংলা) and Marathi (मराठी) are now fully active in the language selector, joining English and Hindi. Each has a complete UI dictionary with the same keys as English, so no screen falls back to a half-translated mix. Telugu and Tamil stay out of the selector until their full dictionaries land in the next stage.
+- The demo logic speaks Bengali and Marathi too: daily targets, 60-second onboarding steps, check-in replies, the 2-minute missed-day recovery, Excuse-to-Action answers, and the gentle streak line all answer in the selected language, and check-in/excuse keyword detection understands Bengali and Marathi phrases.
+- The serverless proxy now maps bn to bn-IN and mr to mr-IN for Saaras speech-to-text and Bulbul text-to-speech, and asks Sarvam 105B to reply in Bengali or Marathi script in live mode. The key still lives only in the server environment.
+- No live Sarvam call was made for this stage 2 code change. Bengali and Marathi copy still needs a native-speaker proofread, the same open note as Hindi. Tests: 83 assertions in `tests/logic.test.mjs`.

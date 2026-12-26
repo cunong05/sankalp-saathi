@@ -1,14 +1,16 @@
 import {
   onboardingPlan, judgeCheckin, replyFor, recoveryPlan, progressCard,
   streakSummary, excusePlan, emptyProofCounts, recordProof, makeDailyTarget
-} from "./logic.js?v=20261225-2";
-import { activeUiLanguages, normalizeUiLanguage, uiText } from "./i18n.js?v=20261225-2";
+} from "./logic.js?v=20261226-1";
+import { activeUiLanguages, normalizeUiLanguage, uiText } from "./i18n.js?v=20261226-1";
 
 const $ = id => document.getElementById(id);
 const state = JSON.parse(localStorage.getItem("sankalp") || '{"history":[]}');
 if (!Array.isArray(state.history)) state.history = [];
 let target = state.target || null;
-let lang = normalizeUiLanguage(localStorage.getItem("sankalp-lang") || state.lang || "en");
+// Shareable language link: ?lang=bn or ?lang=mr opens straight in that language.
+const urlLang = new URLSearchParams(location.search).get("lang");
+let lang = normalizeUiLanguage(urlLang || localStorage.getItem("sankalp-lang") || state.lang || "en");
 let proofCounts = emptyProofCounts();
 let proofChips = [{ key: "proofDemo", live: false }];
 let recoveryTimerId = null;

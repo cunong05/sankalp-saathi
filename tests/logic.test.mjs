@@ -55,18 +55,50 @@ eq(recordProof(zeroProof, "spoken", true).spoken, 1);
 eq(recordProof(zeroProof, "translated", true).translated, 1);
 deepEq(recordProof(zeroProof, "unknown", true), zeroProof);
 
-// Six-language architecture, only English and Hindi active in stage 1
+// Six-language architecture: stage 2 activates Bengali and Marathi too.
+// Telugu and Tamil stay inactive until their full dictionaries land.
 eq(UI_LANGUAGES.length, 6);
 deepEq(UI_LANGUAGES.map(language => language.code), ["en", "hi", "bn", "mr", "te", "ta"]);
-deepEq(activeUiLanguages().map(language => language.code), ["en", "hi"]);
+deepEq(activeUiLanguages().map(language => language.code), ["en", "hi", "bn", "mr"]);
 eq(normalizeUiLanguage("hi"), "hi");
-eq(normalizeUiLanguage("bn"), "en");
+eq(normalizeUiLanguage("bn"), "bn");
+eq(normalizeUiLanguage("mr"), "mr");
+eq(normalizeUiLanguage("te"), "en");
 eq(normalizeUiLanguage("unknown"), "en");
-deepEq(Object.keys(UI_STRINGS.hi).sort(), Object.keys(UI_STRINGS.en).sort());
+for (const code of ["hi", "bn", "mr"]) {
+  deepEq(Object.keys(UI_STRINGS[code]).sort(), Object.keys(UI_STRINGS.en).sort());
+}
 eq(uiText("hi", "demoPill"), "● डेमो मोड, नमूना जवाब");
-eq(uiText("bn", "demoPill"), "● Demo mode, sample replies");
+eq(uiText("bn", "demoPill"), "● ডেমো মোড, নমুনা উত্তর");
+eq(uiText("mr", "demoPill"), "● डेमो मोड, नमुना उत्तरे");
 match(uiText("en", "historyLine", { count: 3 }), /3 check-in/);
 match(uiText("hi", "historyLine", { count: 3 }), /3 चेक-इन/);
+match(uiText("bn", "historyLine", { count: 3 }), /3টি চেক-ইন/);
+match(uiText("mr", "historyLine", { count: 3 }), /3 चेक-इन/);
+
+// Bengali and Marathi logic: targets, replies, recovery, excuses, streak
+match(makeDailyTarget("আমি প্রতিদিন সকালে হাঁটতে চাই", "bn").title, /10 মিনিট/);
+match(makeDailyTarget("मला रोज सकाळी चालायचे आहे", "mr").title, /10 मिनिटे/);
+match(makeDailyTarget("আমি আরও বই পড়তে চাই", "bn").title, /শিখুন/);
+match(makeDailyTarget("मला जास्त पुस्तके वाचायची आहेत", "mr").title, /शिका/);
+eq(judgeCheckin("হয়ে গেছে, আমি আজ শেষ করেছি"), "done");
+eq(judgeCheckin("আজ বাদ গেছে, সময় পাইনি"), "missed");
+eq(judgeCheckin("झाले, मी आज पूर्ण केले"), "done");
+eq(judgeCheckin("आज चुकले, वेळ मिळाला नाही"), "missed");
+match(replyFor("done", "bn"), /সংকল্প/);
+match(replyFor("missed", "mr"), /वचन तुटत नाही/);
+match(recoveryPlan({ title: "10 মিনিট হাঁটুন" }, "bn").title, /নতুন শুরু/);
+match(recoveryPlan({ title: "10 मिनिटे चाला" }, "mr").title, /नवी सुरुवात/);
+match(onboardingPlan("আমি হাঁটতে চাই", "bn").steps[0].title, /মুখে বলুন/);
+match(onboardingPlan("मला चालायचे आहे", "mr").steps[0].title, /बोलून सांगा/);
+const bengaliExcuse = excusePlan("আজ সময় নেই", { title: "10 মিনিট হাঁটুন" }, "bn");
+eq(bengaliExcuse.reason, "time");
+match(bengaliExcuse.reply, /শুধু 2 মিনিট/);
+const marathiExcuse = excusePlan("आज वेळ नाही", { title: "10 मिनिटे चाला" }, "mr");
+eq(marathiExcuse.reason, "time");
+match(marathiExcuse.reply, /फक्त 2 मिनिटे/);
+match(streakSummary([{ status: "recovery" }], "bn").line, /শূন্যে/);
+match(streakSummary([{ status: "recovery" }], "mr").line, /शून्यावर/);
 
 // Gentle streak: missed never subtracts, recovery counts as kept
 const s = streakSummary([{ status: "done" }, { status: "missed" }, { status: "recovery" }, { status: "partial" }]);
