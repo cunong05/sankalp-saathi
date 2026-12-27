@@ -69,3 +69,10 @@ GitHub Pages serves this repo in demo mode (full flow, offline logic). Live Sarv
 - The demo logic speaks Bengali and Marathi too: daily targets, 60-second onboarding steps, check-in replies, the 2-minute missed-day recovery, Excuse-to-Action answers, and the gentle streak line all answer in the selected language, and check-in/excuse keyword detection understands Bengali and Marathi phrases.
 - The serverless proxy now maps bn to bn-IN and mr to mr-IN for Saaras speech-to-text and Bulbul text-to-speech, and asks Sarvam 105B to reply in Bengali or Marathi script in live mode. The key still lives only in the server environment.
 - No live Sarvam call was made for this stage 2 code change. Bengali and Marathi copy still needs a native-speaker proofread, the same open note as Hindi. Tests: 83 assertions in `tests/logic.test.mjs`.
+
+## Stage 3 update (Dec 27, 2026)
+
+- Telugu (తెలుగు) and Tamil (தமிழ்) are now fully active in the language selector, completing all six locked languages: English, Hindi, Bengali, Marathi, Telugu, and Tamil. Each has a complete UI dictionary with the same keys as English, so no screen falls back to a half-translated mix.
+- The demo logic speaks Telugu and Tamil too: daily targets, 60-second onboarding steps, check-in replies, the 2-minute missed-day recovery, Excuse-to-Action answers, and the gentle streak line all answer in the selected language, and check-in/excuse keyword detection understands Telugu and Tamil phrases.
+- The serverless proxy now maps te to te-IN and ta to ta-IN for Saaras speech-to-text and Bulbul text-to-speech, and asks Sarvam 105B to reply in Telugu or Tamil script in live mode. The key still lives only in the server environment.
+- No live Sarvam call was made for this stage 3 code change. Telugu and Tamil copy still needs a native-speaker proofread, the same open note as the other languages. Tests: 110 assertions in `tests/logic.test.mjs`.

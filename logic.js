@@ -32,6 +32,22 @@ const TARGET_COPY = {
     call: { title: "एक प्रेमळ विचारपूस करा", detail: "आपल्या माणसाला कॉल किंवा संदेश करा, फक्त दोन मिनिटांसाठीही.", minutes: 2 },
     genericTitle: resolution => "एक लहान पाऊल: " + resolution.slice(0, 60),
     genericDetail: "ते इतके लहान करा की 10 मिनिटे किंवा त्यापेक्षा कमी लागेल, मग तेच करा."
+  },
+  te: {
+    move: { title: "10 నిమిషాలు నడవండి", detail: "చిన్న నడక కూడా లెక్కలోకి వస్తుంది. చిన్నది మరియు పూర్తయినది, పెద్దది మరియు తప్పినదానికంటే మంచిది.", minutes: 10 },
+    learn: { title: "10 నిమిషాలు నేర్చుకోండి", detail: "ఒక పేజీ లేదా ఒక పాఠం. సులభంగా అనిపించేటప్పుడే ఆపండి.", minutes: 10 },
+    save: { title: "ఈరోజు చిన్న మొత్తం ఆదా చేయండి", detail: "లేకపోయినా పర్వాలేదు అనిపించే మొత్తం. అలవాటే గెలుపు.", minutes: 2 },
+    call: { title: "ఒక ఆప్యాయమైన పలకరింపు", detail: "మీ వారికి కాల్ లేదా సందేశం చేయండి, కేవలం రెండు నిమిషాలకైనా.", minutes: 2 },
+    genericTitle: resolution => "ఒక చిన్న అడుగు: " + resolution.slice(0, 60),
+    genericDetail: "10 నిమిషాలు లేదా తక్కువ పట్టేలా చిన్నది చేయండి, తర్వాత అదే చేయండి."
+  },
+  ta: {
+    move: { title: "10 நிமிடங்கள் நடங்கள்", detail: "சிறிய நடையும் கணக்கில் வரும். சிறியதும் முடிந்ததும், பெரியதும் தவறியதையும் விட நல்லது.", minutes: 10 },
+    learn: { title: "10 நிமிடங்கள் கற்றுக்கொள்ளுங்கள்", detail: "ஒரு பக்கம் அல்லது ஒரு பாடம். எளிதாகத் தோன்றும்போதே நிறுத்துங்கள்.", minutes: 10 },
+    save: { title: "இன்று சிறிய தொகையைச் சேமியுங்கள்", detail: "இல்லாவிட்டாலும் பரவாயில்லை என்ற தொகை. பழக்கமே வெற்றி.", minutes: 2 },
+    call: { title: "ஒரு அன்பான விசாரிப்பு", detail: "உங்கள் அன்புக்குரியவருக்கு அழைப்பு அல்லது செய்தி அனுப்புங்கள், வெறும் இரண்டு நிமிடங்களுக்காகவும்.", minutes: 2 },
+    genericTitle: resolution => "ஒரு சிறிய அடி: " + resolution.slice(0, 60),
+    genericDetail: "10 நிமிடங்கள் அல்லது குறைவாக எடுக்கும்படி சிறியதாக்குங்கள், பிறகு அதையே செய்யுங்கள்."
   }
 };
 
@@ -40,10 +56,10 @@ export function makeDailyTarget(resolution, lang = "en") {
   if (!r) return null;
   const copy = TARGET_COPY[lang] || TARGET_COPY.en;
   const lower = r.toLowerCase();
-  if (/(walk|run|exercise|fit|gym|yoga|टहल|दौड़|चलना|व्यायाम|হাঁট|দৌড়|ব্যায়াম|चाल|धाव|व्यायाम)/.test(lower)) return { ...copy.move };
-  if (/(read|book|learn|study|language|पढ़|किताब|सीख|পড়|বই|শিখ|वाच|पुस्तक|शिक)/.test(lower)) return { ...copy.learn };
-  if (/(save|money|budget|spend|बचत|पैसे|बचाना|বাঁচ|টাকা|साठव|पैसे|वाचव)/.test(lower)) return { ...copy.save };
-  if (/(family|call|mother|father|parent|friend|माँ|परिवार|कॉल|মা|পরিবার|कुटुंब|आई|कॉल)/.test(lower)) return { ...copy.call };
+  if (/(walk|run|exercise|fit|gym|yoga|टहल|दौड़|चलना|व्यायाम|হাঁট|দৌড়|ব্যায়াম|चाल|धाव|व्यायाम|నడవ|పరుగు|వ్యాయామం|நடக்க|ஓட|உடற்பயிற்சி)/.test(lower)) return { ...copy.move };
+  if (/(read|book|learn|study|language|पढ़|किताब|सीख|পড়|বই|শিখ|वाच|पुस्तक|शिक|చదవ|పుస్తక|నేర్చు|படிக்க|புத்தக|கற்று)/.test(lower)) return { ...copy.learn };
+  if (/(save|money|budget|spend|बचत|पैसे|बचाना|বাঁচ|টাকা|साठव|पैसे|वाचव|ఆదా|డబ్బు|சேமி|பணம்)/.test(lower)) return { ...copy.save };
+  if (/(family|call|mother|father|parent|friend|माँ|परिवार|कॉल|মা|পরিবার|कुटुंब|आई|कॉल|కుటుంబ|అమ్మ|కాల్|குடும்ப|அம்மா|அழை)/.test(lower)) return { ...copy.call };
   return { title: copy.genericTitle(r), detail: copy.genericDetail, minutes: 10 };
 }
 
@@ -67,6 +83,16 @@ export function onboardingPlan(resolution, lang = "en") {
       { seconds: "20-40s", title: "आम्ही ते लहान करू", detail: "तुमचा मोठा संकल्प " + target.minutes + " मिनिटे किंवा त्यापेक्षा कमीचे एक वचन बनेल." },
       { seconds: "40-60s", title: "पहिला दिवस ठरवा", detail: "फक्त आज: " + target.title + ". उद्या साथी पुन्हा हळुवारपणे विचारेल." }
     ],
+    te: [
+      { seconds: "0-20s", title: "గట్టిగా చెప్పండి", detail: "ఒక వాక్యం, తెలుగులో లేదా English లో. లైవ్ మోడ్‌లో Saaras వింటుంది." },
+      { seconds: "20-40s", title: "మేము దానిని చిన్నది చేస్తాము", detail: "మీ పెద్ద సంకల్పం " + target.minutes + " నిమిషాలు లేదా తక్కువ వాగ్దానంగా మారుతుంది." },
+      { seconds: "40-60s", title: "మొదటి రోజు నిర్ణయించండి", detail: "ఈరోజు మాత్రమే: " + target.title + ". రేపు సాథి మళ్లీ మృదువుగా అడుగుతుంది." }
+    ],
+    ta: [
+      { seconds: "0-20s", title: "சத்தமாகச் சொல்லுங்கள்", detail: "ஒரு வாக்கியம், தமிழில் அல்லது English இல். லைவ் பயன்முறையில் Saaras கேட்கும்." },
+      { seconds: "20-40s", title: "நாங்கள் அதைச் சிறியதாக்குவோம்", detail: "உங்கள் பெரிய சங்கல்பம் " + target.minutes + " நிமிடங்கள் அல்லது குறைவான வாக்குறுதியாக மாறும்." },
+      { seconds: "40-60s", title: "முதல் நாளை முடிவு செய்யுங்கள்", detail: "இன்று மட்டும்: " + target.title + ". நாளை சாதி மீண்டும் மென்மையாகக் கேட்கும்." }
+    ],
     en: [
       { seconds: "0-20s", title: "Say it out loud", detail: "One sentence, in your language. Saaras hears you in live mode." },
       { seconds: "20-40s", title: "We shrink it", detail: "Your big resolution becomes one promise of " + target.minutes + " minutes or less." },
@@ -78,9 +104,9 @@ export function onboardingPlan(resolution, lang = "en") {
 
 export function judgeCheckin(text) {
   const t = (text || "").toLowerCase();
-  if (/(missed|skipped|could not|couldn't|no time|forgot|bolong|nahi|छूट|समय नहीं|भूल|বাদ গেছে|সময় পাইনি|ভুলে|चुकले|वेळ मिळाला नाही|विसरलो)/.test(t)) return "missed";
-  if (/(half|partly|some|a little|thoda|थोड़ा|कुछ किया|কিছুটা|অল্প|थोडे|काही केले)/.test(t)) return "partial";
-  if (/(done|did|finished|completed|yes|ho gaya|हो गया|पूरा किया|হয়ে গেছে|শেষ করেছি|झाले|पूर्ण केले)/.test(t)) return "done";
+  if (/(missed|skipped|could not|couldn't|no time|forgot|bolong|nahi|छूट|समय नहीं|भूल|বাদ গেছে|সময় পাইনি|ভুলে|चुकले|वेळ मिळाला नाही|विसरलो|తప్పింది|సమయం దొరకలేదు|మర్చిపోయాను|தவறியது|நேரம் கிடைக்கவில்லை|மறந்தேன்)/.test(t)) return "missed";
+  if (/(half|partly|some|a little|thoda|थोड़ा|कुछ किया|কিছুটা|অল্প|थोडे|काही केले|కొంచెం అయింది|கொஞ்சம் முடிந்தது)/.test(t)) return "partial";
+  if (/(done|did|finished|completed|yes|ho gaya|हो गया|पूरा किया|হয়ে গেছে|শেষ করেছি|झाले|पूर्ण केले|అయింది|పూర్తి చేశాను|முடிந்தது|முடித்தேன்)/.test(t)) return "done";
   return "partial";
 }
 
@@ -109,7 +135,19 @@ export function replyFor(status, lang) {
     missed: "एक दिवस चुकला तर वचन तुटत नाही. आजसाठी 2 मिनिटांचे रिकव्हरी रूप राहिले.",
     recovery: "रिकव्हरी झाली. कठीण दिवशीही वचन टिकले, आणि तुम्हीही."
   };
-  return ({ en, hi, bn, mr }[lang] || en)[status] || en.partial;
+  const te = {
+    done: "అయింది. సంకల్పం ఇలాగే నిలుస్తుంది: ఒక చిన్న వాగ్దానం, రోజూ నిలబెట్టినది.",
+    partial: "కొంచెం అయినా లెక్కలోకి వస్తుంది. రేపు దానిని ఇంకా చిన్నది మరియు సులభం చేస్తాము.",
+    missed: "ఒక రోజు తప్పితే వాగ్దానం తెగదు. ఈరోజు కోసం 2 నిమిషాల రికవరీ రూపం ఇది.",
+    recovery: "రికవరీ అయింది. కష్టమైన రోజులో కూడా వాగ్దానం నిలిచింది, మీరు కూడా."
+  };
+  const ta = {
+    done: "முடிந்தது. சங்கல்பம் இப்படித்தான் நிலைக்கிறது: ஒரு சிறிய வாக்குறுதி, தினமும் காப்பாற்றியது.",
+    partial: "கொஞ்சம் முடிந்தாலும் கணக்கில் வரும். நாளை அதை இன்னும் சிறியதும் எளிதுமாக்குவோம்.",
+    missed: "ஒரு நாள் தவறினால் வாக்குறுதி உடையாது. இன்றைக்கான 2 நிமிட மீட்பு வடிவம் இது.",
+    recovery: "மீட்பு முடிந்தது. கடினமான நாளிலும் வாக்குறுதி நிலைத்தது, நீங்களும்."
+  };
+  return ({ en, hi, bn, mr, te, ta }[lang] || en)[status] || en.partial;
 }
 
 export function recoveryPlan(target, lang = "en") {
@@ -125,6 +163,20 @@ export function recoveryPlan(target, lang = "en") {
       title: "2 मिनिटांची नवी सुरुवात: " + (target ? target.title : "तुमचे लहान पाऊल"),
       minutes: 2,
       detail: "आता सर्वात लहान रूप करा. काही शिक्षा नाही, शून्यापासून सुरुवात नाही. वेळ संपल्यावर पूर्ण झाले लिहा आणि दिवस पाळला असे मोजले जाईल."
+    };
+  }
+  if (lang === "te") {
+    return {
+      title: "2 నిమిషాల కొత్త ప్రారంభం: " + (target ? target.title : "మీ చిన్న అడుగు"),
+      minutes: 2,
+      detail: "ఇప్పుడు అత్యంత చిన్న రూపం చేయండి. శిక్ష లేదు, సున్నా నుండి ప్రారంభం లేదు. సమయం ముగిసినప్పుడు పూర్తయిందని రాయండి, రోజు నిలబెట్టినట్లు లెక్కిస్తారు."
+    };
+  }
+  if (lang === "ta") {
+    return {
+      title: "2 நிமிட புதிய தொடக்கம்: " + (target ? target.title : "உங்கள் சிறிய அடி"),
+      minutes: 2,
+      detail: "இப்போது மிகச் சிறிய வடிவத்தைச் செய்யுங்கள். தண்டனை இல்லை, பூஜ்ஜியத்திலிருந்து தொடக்கம் இல்லை. நேரம் முடிந்ததும் முடிந்தது என்று எழுதுங்கள், நாள் காப்பாற்றியதாகக் கணக்கிடப்படும்."
     };
   }
   if (lang === "hi") {
@@ -144,13 +196,13 @@ export function excusePlan(excuse, target, lang = "en") {
   const text = (excuse || "").trim();
   if (!text) return null;
   const lower = text.toLowerCase();
-  const promise = target?.title || ({ hi: "आपका छोटा वादा", bn: "আপনার ছোট প্রতিশ্রুতি", mr: "तुमचे लहान वचन" }[lang] || "your small promise");
+  const promise = target?.title || ({ hi: "आपका छोटा वादा", bn: "আপনার ছোট প্রতিশ্রুতি", mr: "तुमचे लहान वचन", te: "మీ చిన్న వాగ్దానం", ta: "உங்கள் சிறிய வாக்குறுதி" }[lang] || "your small promise");
   let reason = "general";
-  if (/(tired|sleep|exhaust|थक|नींद|ক্লান্ত|ঘুম|थकलो|झोप)/.test(lower)) reason = "tired";
-  else if (/(time|busy|later|work|समय|व्यस्त|बाद में|काम|সময়|ব্যস্ত|পরে|কাজ|वेळ|नंतर)/.test(lower)) reason = "time";
-  else if (/(forgot|remember|भूल|याद|ভুলে|মনে|विसरलो|आठव)/.test(lower)) reason = "forgot";
-  else if (/(scared|afraid|hard|difficult|perfect|डर|मुश्किल|कठिन|ভয়|কঠিন|भीती|कठीण)/.test(lower)) reason = "hard";
-  else if (/(phone|scroll|video|फ़ोन|फोन|वीडियो|ফোন|ভিডিও|व्हिडिओ)/.test(lower)) reason = "phone";
+  if (/(tired|sleep|exhaust|थक|नींद|ক্লান্ত|ঘুম|थकलो|झोप|అలసిపోయాను|నిద్ర|சோர்வு|தூக்கம்)/.test(lower)) reason = "tired";
+  else if (/(time|busy|later|work|समय|व्यस्त|बाद में|काम|সময়|ব্যস্ত|পরে|কাজ|वेळ|नंतर|సమయం|తర్వాత|நேரம்|பிறகு)/.test(lower)) reason = "time";
+  else if (/(forgot|remember|भूल|याद|ভুলে|মনে|विसरलो|आठव|మర్చిపోయాను|గుర్తు|மறந்தேன்|நினைவு)/.test(lower)) reason = "forgot";
+  else if (/(scared|afraid|hard|difficult|perfect|डर|मुश्किल|कठिन|ভয়|কঠিন|भीती|कठीण|భయం|కష్టం|பயம்|கடினம்)/.test(lower)) reason = "hard";
+  else if (/(phone|scroll|video|फ़ोन|फोन|वीडियो|ফোন|ভিডিও|व्हिडिओ|ఫోన్|వీడియో|ஃபோன்|வீடியோ)/.test(lower)) reason = "phone";
 
   const en = {
     tired: `You are tired, so make it almost too easy: stand up, set a 2-minute timer, and begin only the first tiny part of "${promise}". Stop when the timer ends.`,
@@ -184,7 +236,23 @@ export function excusePlan(excuse, target, lang = "en") {
     phone: `फोन ओढत आहे, म्हणून तो खोलीत दूर उलटा ठेवा आणि "${promise}" ला पुढची 2 मिनिटे द्या. वेळ संपल्यावर पुन्हा उचला.`,
     general: `हा अडथळा खरा आहे, आणि वचन लहान होऊ शकते: 2 मिनिटांचा वेळ लावा आणि "${promise}" चा फक्त पहिला लहान भाग करा. घंटा वाजताच थांबा.`
   };
-  return { minutes: 2, reason, reply: ({ en, hi, bn, mr }[lang] || en)[reason] };
+  const te = {
+    tired: `మీరు అలసిపోయారు, కాబట్టి దానిని దాదాపు చాలా సులభం చేయండి: లేవండి, 2 నిమిషాల సమయం పెట్టండి, "${promise}" యొక్క మొదటి చిన్న భాగం మాత్రమే మొదలుపెట్టండి. సమయం ముగిసినప్పుడు ఆపండి.`,
+    time: `సమయం తక్కువగా అనిపిస్తోంది, కాబట్టి కేవలం 2 నిమిషాలు తీసుకోండి: సమయం పెట్టి "${promise}" యొక్క మొదటి కనిపించే భాగం చేయండి. ఆ తర్వాత ఈరోజు మరేమీ అవసరం లేదు.`,
+    forgot: `మర్చిపోవడం సూచన సమస్య, స్వభావ సమస్య కాదు: "${promise}" కోసం కావలసినది కనిపించే చోట పెట్టండి, తర్వాతి 2 నిమిషాలు మొదటి చిన్న భాగం చేయండి.`,
+    hard: `కష్టంగా అనిపిస్తోంది, కాబట్టి పరిపూర్ణ రూపం తీసేయండి: 2 నిమిషాలు "${promise}" యొక్క మొదటి భాగం కావాలని సాధారణంగా చేయండి. మొదలుపెట్టడమే లెక్క.`,
+    phone: `ఫోన్ లాగుతోంది, కాబట్టి దానిని గదిలో దూరంగా తిరగేసి పెట్టి "${promise}" కు తర్వాతి 2 నిమిషాలు ఇవ్వండి. సమయం ముగిసినప్పుడు మళ్లీ తీసుకోండి.`,
+    general: `ఈ అడ్డంకి నిజం, వాగ్దానం చిన్నది కావచ్చు: 2 నిమిషాల సమయం పెట్టి "${promise}" యొక్క మొదటి చిన్న భాగం మాత్రమే చేయండి. గంట మోగినప్పుడు ఆపండి.`
+  };
+  const ta = {
+    tired: `நீங்கள் சோர்வாக இருக்கிறீர்கள், எனவே அதை மிக எளிதாக்குங்கள்: எழுந்திருங்கள், 2 நிமிட நேரம் வையுங்கள், "${promise}" இன் முதல் சிறிய பகுதியை மட்டும் தொடங்குங்கள். நேரம் முடிந்ததும் நிறுத்துங்கள்.`,
+    time: `நேரம் குறைவாகத் தோன்றுகிறது, எனவே வெறும் 2 நிமிடங்கள் எடுங்கள்: நேரம் வைத்து "${promise}" இன் முதல் தெரியும் பகுதியைச் செய்யுங்கள். அதன் பிறகு இன்று வேறு எதுவும் தேவையில்லை.`,
+    forgot: `மறப்பது குறிப்புப் பிரச்சினை, குணப் பிரச்சினை அல்ல: "${promise}" க்குத் தேவையானதைத் தெரியும் இடத்தில் வையுங்கள், அடுத்த 2 நிமிடங்கள் முதல் சிறிய பகுதியைச் செய்யுங்கள்.`,
+    hard: `கடினமாகத் தோன்றுகிறது, எனவே சரியான வடிவத்தை நீக்குங்கள்: 2 நிமிடங்கள் "${promise}" இன் முதல் பகுதியை வேண்டுமென்றே சாதாரணமாகச் செய்யுங்கள். தொடங்குவதே கணக்கு.`,
+    phone: `ஃபோன் இழுக்கிறது, எனவே அதை அறையில் தூரத்தில் திருப்பி வைத்து "${promise}" க்கு அடுத்த 2 நிமிடங்களைக் கொடுங்கள். நேரம் முடிந்ததும் மீண்டும் எடுங்கள்.`,
+    general: `இந்தத் தடை உண்மை, வாக்குறுதி சிறியதாகலாம்: 2 நிமிட நேரம் வைத்து "${promise}" இன் முதல் சிறிய பகுதியை மட்டும் செய்யுங்கள். மணி அடித்ததும் நிறுத்துங்கள்.`
+  };
+  return { minutes: 2, reason, reply: ({ en, hi, bn, mr, te, ta }[lang] || en)[reason] };
 }
 
 export const PROOF_TYPES = ["heard", "understood", "spoken", "translated"];
@@ -216,6 +284,10 @@ export function streakSummary(history, lang = "en") {
     ? kept + " দিন এখন পর্যন্ত রাখা হয়েছে। বাদ যাওয়া দিন আপনাকে শূন্যে নিয়ে যায় না।"
     : lang === "mr"
     ? kept + " दिवस आतापर्यंत पाळले. चुकलेला दिवस तुम्हाला शून्यावर नेत नाही."
+    : lang === "te"
+    ? kept + " రోజులు ఇప్పటివరకు నిలబెట్టారు. తప్పిన రోజు మిమ్మల్ని సున్నాకు తీసుకెళ్లదు."
+    : lang === "ta"
+    ? kept + " நாட்கள் இதுவரை காப்பாற்றினீர்கள். தவறிய நாள் உங்களைப் பூஜ்ஜியத்திற்குக் கொண்டு செல்லாது."
     : kept + (kept === 1 ? " day" : " days") + " kept so far. A missed day never resets you to zero.";
   return { done, partial, missed, recovery, kept, line };
 }

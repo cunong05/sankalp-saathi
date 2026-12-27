@@ -7,8 +7,8 @@
 // - STT: POST https://api.sarvam.ai/speech-to-text (multipart), model saaras:v4, mode transcribe
 // Auth header for all: api-subscription-key. No key configured = 503, client uses demo mode.
 const BASE = "https://api.sarvam.ai";
-const LANG_CODES = { en: "en-IN", hi: "hi-IN", bn: "bn-IN", mr: "mr-IN" };
-const LANG_NAMES = { en: "English", hi: "Hindi in Devanagari script", bn: "Bengali in Bengali script", mr: "Marathi in Devanagari script" };
+const LANG_CODES = { en: "en-IN", hi: "hi-IN", bn: "bn-IN", mr: "mr-IN", te: "te-IN", ta: "ta-IN" };
+const LANG_NAMES = { en: "English", hi: "Hindi in Devanagari script", bn: "Bengali in Bengali script", mr: "Marathi in Devanagari script", te: "Telugu in Telugu script", ta: "Tamil in Tamil script" };
 const langCode = lang => LANG_CODES[lang] || "en-IN";
 const langName = lang => LANG_NAMES[lang] || "English";
 

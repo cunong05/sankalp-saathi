@@ -55,26 +55,31 @@ eq(recordProof(zeroProof, "spoken", true).spoken, 1);
 eq(recordProof(zeroProof, "translated", true).translated, 1);
 deepEq(recordProof(zeroProof, "unknown", true), zeroProof);
 
-// Six-language architecture: stage 2 activates Bengali and Marathi too.
-// Telugu and Tamil stay inactive until their full dictionaries land.
+// Six-language architecture: stage 3 activates Telugu and Tamil too,
+// completing all six locked languages.
 eq(UI_LANGUAGES.length, 6);
 deepEq(UI_LANGUAGES.map(language => language.code), ["en", "hi", "bn", "mr", "te", "ta"]);
-deepEq(activeUiLanguages().map(language => language.code), ["en", "hi", "bn", "mr"]);
+deepEq(activeUiLanguages().map(language => language.code), ["en", "hi", "bn", "mr", "te", "ta"]);
 eq(normalizeUiLanguage("hi"), "hi");
 eq(normalizeUiLanguage("bn"), "bn");
 eq(normalizeUiLanguage("mr"), "mr");
-eq(normalizeUiLanguage("te"), "en");
+eq(normalizeUiLanguage("te"), "te");
+eq(normalizeUiLanguage("ta"), "ta");
 eq(normalizeUiLanguage("unknown"), "en");
-for (const code of ["hi", "bn", "mr"]) {
+for (const code of ["hi", "bn", "mr", "te", "ta"]) {
   deepEq(Object.keys(UI_STRINGS[code]).sort(), Object.keys(UI_STRINGS.en).sort());
 }
 eq(uiText("hi", "demoPill"), "● डेमो मोड, नमूना जवाब");
 eq(uiText("bn", "demoPill"), "● ডেমো মোড, নমুনা উত্তর");
 eq(uiText("mr", "demoPill"), "● डेमो मोड, नमुना उत्तरे");
+eq(uiText("te", "demoPill"), "● డెమో మోడ్, నమూనా సమాధానాలు");
+eq(uiText("ta", "demoPill"), "● டெமோ பயன்முறை, மாதிரி பதில்கள்");
 match(uiText("en", "historyLine", { count: 3 }), /3 check-in/);
 match(uiText("hi", "historyLine", { count: 3 }), /3 चेक-इन/);
 match(uiText("bn", "historyLine", { count: 3 }), /3টি চেক-ইন/);
 match(uiText("mr", "historyLine", { count: 3 }), /3 चेक-इन/);
+match(uiText("te", "historyLine", { count: 3 }), /3 చెక్-ఇన్/);
+match(uiText("ta", "historyLine", { count: 3 }), /3 செக்-இன்கள்/);
 
 // Bengali and Marathi logic: targets, replies, recovery, excuses, streak
 match(makeDailyTarget("আমি প্রতিদিন সকালে হাঁটতে চাই", "bn").title, /10 মিনিট/);
@@ -99,6 +104,30 @@ eq(marathiExcuse.reason, "time");
 match(marathiExcuse.reply, /फक्त 2 मिनिटे/);
 match(streakSummary([{ status: "recovery" }], "bn").line, /শূন্যে/);
 match(streakSummary([{ status: "recovery" }], "mr").line, /शून्यावर/);
+
+// Telugu and Tamil logic: targets, replies, recovery, excuses, streak
+match(makeDailyTarget("నేను ప్రతిరోజూ ఉదయం నడవాలనుకుంటున్నాను", "te").title, /10 నిమిషాలు/);
+match(makeDailyTarget("நான் தினமும் காலையில் நடக்க விரும்புகிறேன்", "ta").title, /10 நிமிடங்கள்/);
+match(makeDailyTarget("నేను ఎక్కువ పుస్తకాలు చదవాలనుకుంటున్నాను", "te").title, /నేర్చుకోండి/);
+match(makeDailyTarget("நான் அதிக புத்தகங்கள் படிக்க விரும்புகிறேன்", "ta").title, /கற்றுக்கொள்ளுங்கள்/);
+eq(judgeCheckin("అయింది, నేను ఈరోజు పూర్తి చేశాను"), "done");
+eq(judgeCheckin("ఈరోజు తప్పింది, సమయం దొరకలేదు"), "missed");
+eq(judgeCheckin("முடிந்தது, நான் இன்று முடித்தேன்"), "done");
+eq(judgeCheckin("இன்று தவறியது, நேரம் கிடைக்கவில்லை"), "missed");
+match(replyFor("done", "te"), /సంకల్పం/);
+match(replyFor("missed", "ta"), /வாக்குறுதி உடையாது/);
+match(recoveryPlan({ title: "10 నిమిషాలు నడవండి" }, "te").title, /కొత్త ప్రారంభం/);
+match(recoveryPlan({ title: "10 நிமிடங்கள் நடங்கள்" }, "ta").title, /புதிய தொடக்கம்/);
+match(onboardingPlan("నేను నడవాలనుకుంటున్నాను", "te").steps[0].title, /గట్టిగా చెప్పండి/);
+match(onboardingPlan("நான் நடக்க விரும்புகிறேன்", "ta").steps[0].title, /சத்தமாகச் சொல்லுங்கள்/);
+const teluguExcuse = excusePlan("ఈరోజు సమయం లేదు", { title: "10 నిమిషాలు నడవండి" }, "te");
+eq(teluguExcuse.reason, "time");
+match(teluguExcuse.reply, /కేవలం 2 నిమిషాలు/);
+const tamilExcuse = excusePlan("இன்று நேரம் இல்லை", { title: "10 நிமிடங்கள் நடங்கள்" }, "ta");
+eq(tamilExcuse.reason, "time");
+match(tamilExcuse.reply, /வெறும் 2 நிமிடங்கள்/);
+match(streakSummary([{ status: "recovery" }], "te").line, /సున్నాకు/);
+match(streakSummary([{ status: "recovery" }], "ta").line, /பூஜ்ஜியத்திற்கு/);
 
 // Gentle streak: missed never subtracts, recovery counts as kept
 const s = streakSummary([{ status: "done" }, { status: "missed" }, { status: "recovery" }, { status: "partial" }]);
