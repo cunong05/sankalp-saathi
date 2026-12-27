@@ -362,16 +362,18 @@ async function recordTo(targetId, button, hintId) {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     const recorder = new MediaRecorder(stream);
     const chunks = [];
-    recorder.ondataavailable = event => chunks.push(event.data);
+    recorder.ondataavailable = event => { if (event.data?.size) chunks.push(event.data); };
     recorder.onstop = async () => {
       stream.getTracks().forEach(track => track.stop());
       button.textContent = t("recordSaaras");
       button.onclick = () => recordTo(targetId, button, hintId);
       const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+      $(hintId).textContent = t("transcribing");
       const bytes = new Uint8Array(await blob.arrayBuffer());
       let binary = "";
       bytes.forEach(byte => binary += String.fromCharCode(byte));
       try {
+        if (!blob.size) throw new Error("empty recording");
         const json = await postSarvam({
           action: "stt",
           lang,
@@ -388,8 +390,9 @@ async function recordTo(targetId, button, hintId) {
       }
     };
     button.textContent = t("stopRecording");
-    button.onclick = () => recorder.stop();
-    recorder.start();
+    $(hintId).textContent = t("recordingNow");
+    button.onclick = () => { if (recorder.state === "recording") recorder.stop(); };
+    recorder.start(250);
     setTimeout(() => {
       if (recorder.state === "recording") recorder.stop();
     }, 30000);

@@ -85,7 +85,8 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: "audio_base64 required, max about 3 MB" });
       const bytes = Buffer.from(String(audio_base64), "base64");
       const form = new FormData();
-      form.append("file", new Blob([bytes], { type: mime || "audio/wav" }), "checkin.wav");
+      const ext = mime?.includes("mp4") ? "m4a" : mime?.includes("mpeg") ? "mp3" : mime?.includes("ogg") ? "ogg" : mime?.includes("wav") ? "wav" : "webm";
+      form.append("file", new Blob([bytes], { type: mime || "audio/webm" }), "checkin." + ext);
       form.append("model", "saaras:v4");
       form.append("mode", "transcribe");
       form.append("language_code", langCode(lang));
