@@ -1,8 +1,8 @@
 import {
   onboardingPlan, judgeCheckin, replyFor, recoveryPlan, progressCard,
   streakSummary, excusePlan, emptyProofCounts, recordProof, makeDailyTarget
-} from "./logic.js?v=20261226-1";
-import { activeUiLanguages, normalizeUiLanguage, uiText } from "./i18n.js?v=20261226-1";
+} from "./logic.js?v=20261227-1";
+import { activeUiLanguages, normalizeUiLanguage, uiText } from "./i18n.js?v=20261227-1";
 
 const $ = id => document.getElementById(id);
 const state = JSON.parse(localStorage.getItem("sankalp") || '{"history":[]}');
