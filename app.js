@@ -363,7 +363,9 @@ async function recordTo(targetId, button, hintId) {
     const recorder = new MediaRecorder(stream);
     const chunks = [];
     recorder.ondataavailable = event => { if (event.data?.size) chunks.push(event.data); };
+    let countdown = null;
     recorder.onstop = async () => {
+      if (countdown) clearInterval(countdown);
       stream.getTracks().forEach(track => track.stop());
       button.textContent = t("recordSaaras");
       button.onclick = () => recordTo(targetId, button, hintId);
@@ -390,7 +392,17 @@ async function recordTo(targetId, button, hintId) {
       }
     };
     button.textContent = t("stopRecording");
-    $(hintId).textContent = t("recordingNow");
+    // Visible countdown: the 30s auto-stop was invisible, which confused a
+    // first-time tester in the Day 3 stranger test.
+    let secondsLeft = 30;
+    const showCountdown = () => {
+      $(hintId).textContent = `${t("recordingNow")} (${secondsLeft}s)`;
+    };
+    showCountdown();
+    countdown = setInterval(() => {
+      secondsLeft -= 1;
+      if (secondsLeft > 0) showCountdown();
+    }, 1000);
     button.onclick = () => { if (recorder.state === "recording") recorder.stop(); };
     recorder.start(250);
     setTimeout(() => {

@@ -76,3 +76,9 @@ GitHub Pages serves this repo in demo mode (full flow, offline logic). Live Sarv
 - The demo logic speaks Telugu and Tamil too: daily targets, 60-second onboarding steps, check-in replies, the 2-minute missed-day recovery, Excuse-to-Action answers, and the gentle streak line all answer in the selected language, and check-in/excuse keyword detection understands Telugu and Tamil phrases.
 - The serverless proxy now maps te to te-IN and ta to ta-IN for Saaras speech-to-text and Bulbul text-to-speech, and asks Sarvam 105B to reply in Telugu or Tamil script in live mode. The key still lives only in the server environment.
 - No live Sarvam call was made for this stage 3 code change. Telugu and Tamil copy still needs a native-speaker proofread, the same open note as the other languages. Tests: 110 assertions in `tests/logic.test.mjs`.
+
+## Day 4 update (Dec 28, 2026)
+
+- Stranger test lesson: a first-time tester used the app unaided, but voice recording failed them. The mobile recording feedback and audio format were fixed on Dec 27, and recording now shows a visible 30-second countdown so the auto-stop is never a surprise.
+- All six languages stay live: English, Hindi, Bengali, Marathi, Telugu, and Tamil. Native-speaker proofread is still the open note for every language except English.
+- Tests: 110 assertions in `tests/logic.test.mjs`.
