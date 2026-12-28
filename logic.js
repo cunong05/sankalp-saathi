@@ -270,13 +270,40 @@ export function recordProof(counts, type, liveSuccess) {
 }
 
 // Gentle streak: kept days only ever grow. A missed day adds a recovery
-// chance, it never subtracts and never resets anyone to zero.
+// chance, it never subtracts and never resets anyone to zero. Counts are
+// per calendar day: duplicate check-ins on the same date count once, using
+// the best status recorded that day (done > recovery > partial > missed).
+const STATUS_RANK = { missed: 0, partial: 1, recovery: 2, done: 3 };
+
+export function bestStatusPerDay(history) {
+  const byDate = new Map();
+  for (const item of history || []) {
+    if (!item || !(item.status in STATUS_RANK)) continue;
+    // Legacy entries without a date each count as their own day.
+    const key = item.date || Symbol();
+    const prev = byDate.get(key);
+    if (!prev || STATUS_RANK[item.status] > STATUS_RANK[prev]) byDate.set(key, item.status);
+  }
+  return [...byDate.values()];
+}
+
+// One entry per calendar day: a repeat check-in today replaces today's
+// entry instead of inflating the streak. Recovery never downgrades a done.
+export function upsertHistory(history, entry) {
+  const list = [...(history || [])];
+  const idx = list.findIndex(item => item.date === entry.date);
+  if (idx === -1) { list.push(entry); return list; }
+  if (entry.status === "recovery" && list[idx].status === "done") return list;
+  list[idx] = entry;
+  return list;
+}
+
 export function streakSummary(history, lang = "en") {
-  const h = history || [];
-  const done = h.filter(x => x.status === "done").length;
-  const partial = h.filter(x => x.status === "partial").length;
-  const missed = h.filter(x => x.status === "missed").length;
-  const recovery = h.filter(x => x.status === "recovery").length;
+  const days = bestStatusPerDay(history);
+  const done = days.filter(x => x === "done").length;
+  const partial = days.filter(x => x === "partial").length;
+  const missed = days.filter(x => x === "missed").length;
+  const recovery = days.filter(x => x === "recovery").length;
   const kept = done + partial + recovery;
   const line = lang === "hi"
     ? kept + " दिन अब तक निभाए। छूटा हुआ दिन आपको शून्य पर नहीं ले जाता।"
@@ -292,9 +319,56 @@ export function streakSummary(history, lang = "en") {
   return { done, partial, missed, recovery, kept, line };
 }
 
-export function progressCard(state) {
+// Proof chips: one chip per proof type, never duplicated. Once any live
+// Sarvam proof exists, demo chips disappear so the strip never claims
+// demo and live at the same time.
+export function nextProofChips(chips, key, live) {
+  let next = (chips || []).filter(chip => chip.key !== key);
+  if (live) next = next.filter(chip => chip.live);
+  if (!live && next.some(chip => chip.live)) return next;
+  next.push({ key, live });
+  return next.slice(-4);
+}
+
+// The mode pill is sticky for the session: once a live Sarvam call has
+// succeeded it stays live; a later demo fallback is labelled on its own
+// hint, it does not flip the whole page back and forth.
+export function proofMode(counts) {
+  const c = { ...emptyProofCounts(), ...(counts || {}) };
+  return PROOF_TYPES.some(type => c[type] > 0) ? "live" : "demo";
+}
+
+// Target title line without repeating the duration when the title
+// already carries it ("Move for 10 minutes", not "... · 10 min" again).
+export function targetTitleLine(target, minutesWord) {
+  if (!target) return "";
+  if (new RegExp("\\b" + target.minutes + "\\b").test(target.title)) return target.title;
+  return target.title + " · " + target.minutes + " " + minutesWord;
+}
+
+// Bilingual progress card in the selected language first, English second
+// (Hindi second when English is selected). Local templates keep the card
+// stable across language switches; Mayura may replace the primary line
+// with a live translation of the same counts.
+export function progressCard(state, lang = "en") {
   const s = streakSummary(state.history);
-  const en = `My Sankalp Saathi week: ${s.done} done, ${s.partial} partial, ${s.recovery} recovery, ${s.kept} days kept. One small promise a day. This year, do not promise alone.`;
-  const hi = `मेरा संकल्प साथी सप्ताह: ${s.done} पूरे, ${s.partial} आधे, ${s.recovery} रिकवरी, ${s.kept} दिन निभाए। रोज़ एक छोटा वादा। इस साल, अकेले वादा न करें।`;
-  return { en, hi, shareText: en + "\n" + hi + "\nhttps://cunong05.github.io/sankalp-saathi/" };
+  const cards = {
+    en: `My Sankalp Saathi week: ${s.done} done, ${s.partial} partial, ${s.recovery} recovery, ${s.kept} days kept. One small promise a day. This year, do not promise alone.`,
+    hi: `मेरा संकल्प साथी सप्ताह: ${s.done} पूरे, ${s.partial} आधे, ${s.recovery} रिकवरी, ${s.kept} दिन निभाए। रोज़ एक छोटा वादा। इस साल, अकेले वादा न करें।`,
+    bn: `আমার সংকল্প সাথী সপ্তাহ: ${s.done} সম্পন্ন, ${s.partial} আংশিক, ${s.recovery} রিকভারি, ${s.kept} দিন রাখা হয়েছে। প্রতিদিন এক ছোট প্রতিশ্রুতি। এই বছর, একা প্রতিশ্রুতি দেবেন না।`,
+    mr: `माझा संकल्प साथी आठवडा: ${s.done} पूर्ण, ${s.partial} अर्धे, ${s.recovery} रिकव्हरी, ${s.kept} दिवस पाळले. रोज एक लहान वचन. या वर्षी, एकटे वचन देऊ नका.`,
+    te: `నా సంకల్ప సాథి వారం: ${s.done} పూర్తి, ${s.partial} పాక్షికం, ${s.recovery} రికవరీ, ${s.kept} రోజులు నిలబెట్టాను. రోజూ ఒక చిన్న వాగ్దానం. ఈ సంవత్సరం, ఒంటరిగా వాగ్దానం చేయకండి.`,
+    ta: `என் சங்கல்ப சாதி வாரம்: ${s.done} முடிந்தது, ${s.partial} பகுதி, ${s.recovery} மீட்பு, ${s.kept} நாட்கள் காப்பாற்றினேன். தினமும் ஒரு சிறிய வாக்குறுதி. இந்த ஆண்டு, தனியாக வாக்குறுதி அளிக்காதீர்கள்.`
+  };
+  const primaryLang = cards[lang] ? lang : "en";
+  const secondaryLang = primaryLang === "en" ? "hi" : "en";
+  return {
+    primary: cards[primaryLang],
+    secondary: cards[secondaryLang],
+    primaryLang,
+    secondaryLang,
+    en: cards.en,
+    hi: cards.hi,
+    shareText: cards[primaryLang] + "\n" + cards[secondaryLang] + "\nhttps://cunong05.github.io/sankalp-saathi/"
+  };
 }

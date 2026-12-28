@@ -1,7 +1,8 @@
 import assert from "node:assert";
 import {
   makeDailyTarget, onboardingPlan, judgeCheckin, replyFor, recoveryPlan,
-  streakSummary, progressCard, excusePlan, emptyProofCounts, recordProof
+  streakSummary, progressCard, excusePlan, emptyProofCounts, recordProof,
+  upsertHistory, nextProofChips, proofMode, targetTitleLine
 } from "../logic.js";
 import { UI_LANGUAGES, UI_STRINGS, activeUiLanguages, normalizeUiLanguage, uiText } from "../i18n.js";
 
@@ -144,5 +145,72 @@ match(card.en, /2 days kept/);
 match(card.hi, /संकल्प साथी/);
 match(card.hi, /अकेले वादा न करें/);
 match(card.shareText, /cunong05\.github\.io\/sankalp-saathi/);
+
+
+// QA Day 4 regressions: duplicate same-day check-ins count once
+const dupDay = streakSummary([
+  { date: "2026-12-28", status: "done" },
+  { date: "2026-12-28", status: "done" },
+  { date: "2026-12-28", status: "done" }
+]);
+eq(dupDay.kept, 1);
+eq(dupDay.done, 1);
+match(dupDay.line, /1 day kept/);
+const upgradedDay = streakSummary([
+  { date: "2026-12-28", status: "missed" },
+  { date: "2026-12-28", status: "recovery" },
+  { date: "2026-12-27", status: "done" }
+]);
+eq(upgradedDay.kept, 2);
+eq(upgradedDay.missed, 0);
+let hist = upsertHistory([], { date: "2026-12-28", status: "missed", text: "a" });
+hist = upsertHistory(hist, { date: "2026-12-28", status: "done", text: "b" });
+eq(hist.length, 1);
+eq(hist[0].status, "done");
+hist = upsertHistory(hist, { date: "2026-12-28", status: "recovery", text: "c" });
+eq(hist[0].status, "done");
+
+// QA Day 4: card follows the selected language, English second
+const teCard = progressCard({ history: [{ date: "2026-12-28", status: "done" }] }, "te");
+eq(teCard.primaryLang, "te");
+match(teCard.primary, /సంకల్ప సాథి/);
+eq(teCard.secondaryLang, "en");
+match(teCard.secondary, /1 done/);
+const taCard = progressCard({ history: [] }, "ta");
+match(taCard.primary, /சங்கல்ப சாதி/);
+const bnCard = progressCard({ history: [] }, "bn");
+match(bnCard.primary, /সংকল্প সাথী/);
+const enCard = progressCard({ history: [] }, "en");
+eq(enCard.secondaryLang, "hi");
+match(enCard.secondary, /संकल्प साथी/);
+match(teCard.shareText, /cunong05\.github\.io\/sankalp-saathi/);
+
+// QA Day 4: proof chips never duplicate and never mix demo with live
+let chips = [{ key: "proofDemo", live: false }];
+chips = nextProofChips(chips, "proofDemo", false);
+eq(chips.length, 1);
+chips = nextProofChips(chips, "proofUnderstood", true);
+deepEq(chips, [{ key: "proofUnderstood", live: true }]);
+chips = nextProofChips(chips, "proofDemo", false);
+deepEq(chips, [{ key: "proofUnderstood", live: true }]);
+chips = nextProofChips(chips, "proofHeard", true);
+chips = nextProofChips(chips, "proofHeard", true);
+eq(chips.length, 2);
+eq(proofMode(emptyProofCounts()), "demo");
+eq(proofMode(recordProof(emptyProofCounts(), "spoken", true)), "live");
+eq(proofMode(recordProof(emptyProofCounts(), "spoken", false)), "demo");
+
+// QA Day 4: duration is not repeated in the promise title line
+eq(targetTitleLine({ title: "Move for 10 minutes", minutes: 10 }, "min"), "Move for 10 minutes");
+eq(targetTitleLine({ title: "Save a small amount today", minutes: 2 }, "min"), "Save a small amount today · 2 min");
+
+// QA Day 4: secondary tagline follows the bilingual pair, not Hindi
+eq(uiText("bn", "heroHindi"), "One small promise. Even on hard days.");
+eq(uiText("te", "heroHindi"), "One small promise. Even on hard days.");
+eq(uiText("ta", "heroHindi"), "One small promise. Even on hard days.");
+eq(uiText("en", "heroHindi"), "रोज़ एक छोटा वादा। मुश्किल दिन में भी।");
+match(uiText("hi", "quickMissedText"), /समय नहीं मिला/);
+match(uiText("te", "checkinSaving"), /చెక్-ఇన్/);
+match(uiText("ta", "quickKeptText"), /செக்-இன்/);
 
 console.log(`ALL TESTS PASS (${n} assertions)`);

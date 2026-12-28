@@ -1,8 +1,9 @@
 import {
   onboardingPlan, judgeCheckin, replyFor, recoveryPlan, progressCard,
-  streakSummary, excusePlan, emptyProofCounts, recordProof, makeDailyTarget
-} from "./logic.js?v=20261227-1";
-import { activeUiLanguages, normalizeUiLanguage, uiText } from "./i18n.js?v=20261227-1";
+  streakSummary, excusePlan, emptyProofCounts, recordProof, makeDailyTarget,
+  upsertHistory, nextProofChips, proofMode, targetTitleLine
+} from "./logic.js?v=20261228-2";
+import { UI_STRINGS, activeUiLanguages, normalizeUiLanguage, uiText } from "./i18n.js?v=20261228-2";
 
 const $ = id => document.getElementById(id);
 const state = JSON.parse(localStorage.getItem("sankalp") || '{"history":[]}');
@@ -17,6 +18,8 @@ let recoveryTimerId = null;
 let excuseTimerId = null;
 let lastExcuse = "";
 let lastExcuseLive = false;
+let lastReply = null; // { status, live } so language switches can re-render or clear it
+let checkinInFlight = false;
 
 const save = () => {
   state.lang = lang;
@@ -37,32 +40,26 @@ function renderProof() {
   ).join("");
 }
 
-function setMode(live) {
+function setMode() {
+  const live = proofMode(proofCounts) === "live";
   const pill = $("modeBadge");
   pill.textContent = t(live ? "livePill" : "demoPill");
   pill.classList.toggle("live", live);
   pill.classList.toggle("demo", !live);
 }
 
-function addProofChip(key, live) {
-  const last = proofChips[proofChips.length - 1];
-  if (!last || last.key !== key || last.live !== live) proofChips.push({ key, live });
-  proofChips = proofChips.slice(-8);
-}
-
 function liveProof(type, key) {
   proofCounts = recordProof(proofCounts, type, true);
-  addProofChip(key, true);
-  // Hearing and understanding are the main content path. Speaking or
-  // translating a demo sample must not turn the whole page live.
-  if (type === "heard" || type === "understood") setMode(true);
+  proofChips = nextProofChips(proofChips, key, true);
+  setMode();
   renderProof();
 }
 
 function demoProof(key = "proofDemo") {
-  proofCounts = recordProof(proofCounts, "understood", false);
-  addProofChip(key, false);
-  setMode(false);
+  // Demo fallback never downgrades a session that already proved live,
+  // and never sits next to a live chip claiming the opposite.
+  proofChips = nextProofChips(proofChips, key, false);
+  setMode();
   renderProof();
 }
 
@@ -102,7 +99,7 @@ async function liveExcuseReply(excuse) {
 
 function showTarget() {
   if (!target) return;
-  $("targetTitle").textContent = target.title + " · " + target.minutes + " " + t("minutes");
+  $("targetTitle").textContent = targetTitleLine(target, t("minutes"));
   $("targetDetail").textContent = target.detail;
   $("step2").classList.remove("hidden");
 }
@@ -111,10 +108,12 @@ function renderProgress() {
   const summary = streakSummary(state.history, lang);
   $("streakLine").textContent = "🌱 " + summary.line +
     (summary.recovery ? " " + t("recoveryDays", { count: summary.recovery }) : "");
-  const card = progressCard(state);
-  $("cardEn").textContent = card.en;
-  $("cardHi").textContent = card.hi;
-  $("historyLine").textContent = t("historyLine", { count: state.history.length });
+  const card = progressCard(state, lang);
+  $("cardEn").textContent = card.primary;
+  $("cardEn").lang = card.primaryLang;
+  $("cardHi").textContent = card.secondary;
+  $("cardHi").lang = card.secondaryLang;
+  $("historyLine").textContent = t("historyLine", { count: summary.done + summary.partial + summary.missed + summary.recovery });
   $("historyList").innerHTML = state.history.slice(-7).map(item =>
     `<li class="${item.status}">${item.date.slice(5)} · ${t("status" + item.status[0].toUpperCase() + item.status.slice(1))}</li>`
   ).join("");
@@ -131,28 +130,49 @@ function showRecovery() {
 }
 
 async function translateProgressCard() {
+  const requestLang = lang;
+  const card = progressCard(state, requestLang);
   try {
-    const json = await postSarvam({ action: "translate", text: progressCard(state).en });
+    const json = await postSarvam({ action: "translate", lang: card.primaryLang, text: card.en });
     if (!json.translated_text) throw new Error("empty translation");
-    $("cardHi").textContent = json.translated_text;
+    // Ignore a late response if the user already switched language:
+    // renderProgress has already drawn the stable local card.
+    if (lang !== requestLang) return;
+    $("cardEn").textContent = json.translated_text;
     liveProof("translated", "proofTranslated");
   } catch {
-    demoProof("proofDemoTranslation");
+    if (lang === requestLang) demoProof("proofDemoTranslation");
   }
 }
 
 async function recordCheckin(status, text) {
-  state.history.push({ date: today(), status, text });
-  save();
-  const result = await liveReply(status, text);
-  $("reply").textContent = result.text;
-  $("replyVoiceHint").textContent = "";
-  if (status === "missed") showRecovery();
-  else $("recovery").classList.add("hidden");
-  $("speakReply").classList.remove("hidden");
-  renderProgress();
-  $("step3").classList.remove("hidden");
-  await translateProgressCard();
+  if (checkinInFlight) return;
+  checkinInFlight = true;
+  const button = $("submitCheckin");
+  button.disabled = true;
+  button.textContent = t("checkinSaving");
+  document.querySelectorAll(".quick").forEach(b => b.disabled = true);
+  $("simulateMissed").disabled = true;
+  try {
+    state.history = upsertHistory(state.history, { date: today(), status, text });
+    save();
+    const result = await liveReply(status, text);
+    lastReply = { status, live: result.live };
+    $("reply").textContent = result.text;
+    $("replyVoiceHint").textContent = "";
+    if (status === "missed") showRecovery();
+    else $("recovery").classList.add("hidden");
+    $("speakReply").classList.remove("hidden");
+    renderProgress();
+    $("step3").classList.remove("hidden");
+    await translateProgressCard();
+  } finally {
+    checkinInFlight = false;
+    button.disabled = false;
+    button.textContent = t("checkinButton");
+    document.querySelectorAll(".quick").forEach(b => b.disabled = false);
+    $("simulateMissed").disabled = false;
+  }
 }
 
 function applyLanguage(nextLang) {
@@ -175,15 +195,35 @@ function applyLanguage(nextLang) {
     state.target = target;
   }
   save();
-  setMode($("modeBadge").classList.contains("live"));
+  setMode();
   renderProof();
+  // No stale text from the previous language: a demo reply re-renders in
+  // the new language, a live reply (which we cannot re-translate here)
+  // clears, and a quick-template check-in clears with it.
+  if (lastReply && !lastReply.live) {
+    $("reply").textContent = replyFor(lastReply.status, lang);
+  } else if (lastReply) {
+    $("reply").textContent = "";
+    $("speakReply").classList.add("hidden");
+    lastReply = null;
+  }
+  if (isQuickTemplate($("checkin").value)) $("checkin").value = "";
+  $("replyVoiceHint").textContent = "";
+  $("copyFeedback").textContent = "";
   if (target) {
     showTarget();
     renderProgress();
     if (!$("recovery").classList.contains("hidden")) showRecovery();
   }
-  if (lastExcuse && !lastExcuseLive && !$("excusePlan").classList.contains("hidden")) {
-    $("excuseReply").textContent = excusePlan(lastExcuse, target, lang).reply;
+  if (lastExcuse && !$("excusePlan").classList.contains("hidden")) {
+    if (!lastExcuseLive) {
+      $("excuseReply").textContent = excusePlan(lastExcuse, target, lang).reply;
+    } else {
+      $("excuseReply").textContent = "";
+      $("excusePlan").classList.add("hidden");
+      lastExcuse = "";
+      lastExcuseLive = false;
+    }
   }
 }
 
@@ -218,13 +258,26 @@ document.querySelectorAll(".chip").forEach(chip => chip.onclick = () => {
   $("resolution").focus();
 });
 
+function isQuickTemplate(value) {
+  const text = (value || "").trim();
+  if (!text) return true;
+  return Object.values(UI_STRINGS).some(strings =>
+    [strings.quickDoneText, strings.quickPartialText, strings.quickMissedText].includes(text));
+}
+
 document.querySelectorAll(".quick").forEach(button => button.onclick = () => {
   const key = {
     done: "quickDoneText",
     partial: "quickPartialText",
     missed: "quickMissedText"
   }[button.dataset.status];
+  if (!isQuickTemplate($("checkin").value)) {
+    $("checkinHint").textContent = t("quickKeptText");
+    $("checkin").focus();
+    return;
+  }
   $("checkin").value = t(key);
+  $("checkinHint").textContent = t("checkinHint");
 });
 
 $("submitCheckin").onclick = () => recordCheckin(judgeCheckin($("checkin").value), $("checkin").value);
@@ -254,8 +307,9 @@ $("startRecovery").onclick = () => {
 $("doneRecovery").onclick = () => {
   clearInterval(recoveryTimerId);
   $("doneRecovery").disabled = true;
-  state.history.push({ date: today(), status: "recovery", text: "2-minute restart done" });
+  state.history = upsertHistory(state.history, { date: today(), status: "recovery", text: "2-minute restart done" });
   save();
+  lastReply = { status: "recovery", live: false };
   $("reply").textContent = replyFor("recovery", lang);
   $("recoveryTimer").textContent = t("dayKept");
   renderProgress();
@@ -300,7 +354,7 @@ $("startExcuseTimer").onclick = () => {
 $("doneExcuse").onclick = () => {
   clearInterval(excuseTimerId);
   $("doneExcuse").disabled = true;
-  state.history.push({
+  state.history = upsertHistory(state.history, {
     date: today(),
     status: "recovery",
     text: "Excuse-to-Action 2-minute step done"
@@ -330,7 +384,7 @@ $("speakReply").onclick = () => speakText($("reply").textContent, "replyVoiceHin
 $("speakExcuse").onclick = () => speakText($("excuseReply").textContent, "excuseVoiceHint");
 
 async function copyShareText() {
-  const text = progressCard(state).shareText;
+  const text = progressCard(state, lang).shareText;
   try {
     await navigator.clipboard.writeText(text);
     $("copyFeedback").textContent = t("copied");
@@ -340,7 +394,7 @@ async function copyShareText() {
 }
 $("copyCard").onclick = copyShareText;
 $("shareCard").onclick = async () => {
-  const text = progressCard(state).shareText;
+  const text = progressCard(state, lang).shareText;
   if (navigator.share) {
     try {
       await navigator.share({ title: "Sankalp Saathi", text });

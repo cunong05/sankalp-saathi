@@ -81,4 +81,5 @@ GitHub Pages serves this repo in demo mode (full flow, offline logic). Live Sarv
 
 - Stranger test lesson: a first-time tester used the app unaided, but voice recording failed them. The mobile recording feedback and audio format were fixed on Dec 27, and recording now shows a visible 30-second countdown so the auto-stop is never a surprise.
 - All six languages stay live: English, Hindi, Bengali, Marathi, Telugu, and Tamil. Native-speaker proofread is still the open note for every language except English.
-- Tests: 110 assertions in `tests/logic.test.mjs`.
+- Consumer QA fixes before the Day 4 freeze: the bilingual progress card now follows the selected language (English second, Hindi second for English) and Mayura translates into the selected language; same-day check-ins count once per day with a loading/disabled submit; quick outcome chips never overwrite typed text; proof chips never duplicate or mix demo with live and the status pill stays live once a live call succeeds; stale reply/check-in text clears or re-renders on language switch; the promise title no longer repeats its duration; the secondary tagline follows the selected language pair.
+- Tests: 143 assertions in `tests/logic.test.mjs`.

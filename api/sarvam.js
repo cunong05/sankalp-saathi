@@ -63,7 +63,8 @@ export default async function handler(req, res) {
       const input = String(text || "").slice(0, 1000);
       if (!input) return res.status(400).json({ error: "text required" });
       const j = await postJson(key, "/translate", {
-        input, source_language_code: "en-IN", target_language_code: "hi-IN",
+        input, source_language_code: "en-IN",
+        target_language_code: lang && lang !== "en" ? langCode(lang) : "hi-IN",
         speaker_gender: "Female", model: "mayura:v1", mode: "modern-colloquial"
       });
       if (!j.translated_text) return res.status(502).json({ error: "empty translation" });
