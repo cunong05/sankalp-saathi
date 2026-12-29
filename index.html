@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title data-i18n="pageTitle">Sankalp Saathi: one small promise a day</title>
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=20261229-10">
-<link rel="stylesheet" href="styles.css?v=20261229-10"></head>
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=20261229-11">
+<link rel="stylesheet" href="styles.css?v=20261229-11"></head>
 <body>
 <noscript><p style="padding:16px;font-weight:700">Sankalp Saathi needs JavaScript for voice and check-ins. Please enable JavaScript, then reload.</p></noscript>
 <div class="statusbar" aria-label="Sarvam live or demo status">
@@ -140,7 +140,8 @@
   </div>
   <p class="hint" id="copyFeedback" aria-live="polite"></p>
   <p class="hint" id="historyLine"></p>
-  <ul class="history" id="historyList"></ul>
+  <h3 class="history-title hidden" id="historyTitle" data-i18n="historyRecentTitle">Recent check-ins</h3>
+  <ul class="history" id="historyList" aria-labelledby="historyTitle"></ul>
 </section>
 
 <section class="story">
@@ -178,7 +179,11 @@
   <p class="hint" id="feedbackHint" aria-live="polite"></p>
 </section>
 </main>
-<footer data-i18n="footer">Built for the Sarvam Year-End Hackathon, Dec 25-30, 2026. Your entries stay in this browser.</footer>
+<footer>
+  <p data-i18n="footer">Built for the Sarvam Year-End Hackathon, Dec 25-30, 2026. Your entries stay in this browser.</p>
+  <button id="resetSession" class="reset-session" type="button" data-i18n="resetSession">Reset session</button>
+  <p class="hint reset-session-hint" id="resetSessionHint" aria-live="polite"></p>
+</footer>
 <script>
 setTimeout(function () {
   if (!window.__saathiBooted) {
@@ -190,5 +195,5 @@ setTimeout(function () {
   }
 }, 9000);
 </script>
-<script type="module" src="app.js?v=20261229-10"></script>
+<script type="module" src="app.js?v=20261229-11"></script>
 </body></html>

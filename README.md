@@ -131,3 +131,9 @@ The live deployment runs the serverless proxy in `api/sarvam.js` with `SARVAM_AP
 
 - Voice status now lives only on the hear button label: preparing, speaking, tap-play ready, and failure all show on the button itself, and the duplicate status line under both hear buttons is removed in all six languages. The visible audio player controls stay as the tap-to-play fallback. TTS logic, spoken counter, and the Live text / Live voice label are unchanged.
 - Tests: 588 assertions in `tests/logic.test.mjs`, all passing.
+
+## Tester round 6 fixes (Dec 29, 2026)
+
+- Check-in history is now a detailed recent-check-ins list, newest first: each entry names it as a check-in, shows a readable localized date (with Today/Yesterday when relevant), a status icon and color, a clear Done / Partly done / Missed today / Recovery restart label, and a short explanation of what that status means, in all six languages. Storage and kept-day counting are unchanged.
+- A small Reset session button in the footer asks for confirmation, then clears saved check-ins and session counters in all six languages. The promise and selected language stay.
+- Tests: 699 assertions in `tests/logic.test.mjs`, all passing.

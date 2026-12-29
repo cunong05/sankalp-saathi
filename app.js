@@ -2,8 +2,8 @@ import {
   onboardingPlan, judgeCheckin, replyFor, recoveryPlan, progressCard,
   streakSummary, excusePlan, emptyProofCounts, recordProof, makeDailyTarget,
   upsertHistory, nextProofChips, proofMode, liveStatus, isMp3Bytes, targetTitleLine, LIVE_URL
-} from "./logic.js?v=20261229-10";
-import { UI_STRINGS, activeUiLanguages, normalizeUiLanguage, uiText } from "./i18n.js?v=20261229-10";
+} from "./logic.js?v=20261229-11";
+import { UI_STRINGS, activeUiLanguages, normalizeUiLanguage, uiText } from "./i18n.js?v=20261229-11";
 
 const $ = id => document.getElementById(id);
 const readStored = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -120,6 +120,23 @@ function showTarget() {
   $("step2").classList.remove("hidden");
 }
 
+function formatHistoryDate(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ""));
+  if (!match) return String(value || "");
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12);
+  const locale = (activeUiLanguages().find(language => language.code === lang) || {}).apiCode || "en-IN";
+  let formatted;
+  try {
+    formatted = new Intl.DateTimeFormat(locale, {
+      weekday: "short", day: "numeric", month: "short", year: "numeric"
+    }).format(date);
+  } catch { formatted = value; }
+  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  if (value === today()) return `${t("historyToday")} · ${formatted}`;
+  if (value === yesterday) return `${t("historyYesterday")} · ${formatted}`;
+  return formatted;
+}
+
 function renderProgress() {
   const summary = streakSummary(state.history, lang);
   $("streakLine").textContent = "🌱 " + summary.line +
@@ -146,9 +163,24 @@ function renderProgress() {
     chip.classList.toggle("active", active);
     chip.setAttribute("aria-pressed", active ? "true" : "false");
   });
-  $("historyList").innerHTML = state.history.slice(-7).map(item =>
-    `<li class="${item.status}">${item.date.slice(5)} · ${t("status" + item.status[0].toUpperCase() + item.status.slice(1))}</li>`
-  ).join("");
+  const recentHistory = state.history.slice(-7).reverse();
+  $("historyTitle").classList.toggle("hidden", recentHistory.length === 0);
+  $("historyList").innerHTML = recentHistory.map(item => {
+    const status = ["done", "partial", "missed", "recovery"].includes(item.status) ? item.status : "partial";
+    const statusKey = "status" + status[0].toUpperCase() + status.slice(1);
+    const detailKey = "history" + status[0].toUpperCase() + status.slice(1) + "Detail";
+    const icon = { done: "✓", partial: "◐", missed: "○", recovery: "↻" }[status];
+    const dateLabel = formatHistoryDate(item.date)
+    .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    return `<li class="history-item ${status}">
+      <span class="history-icon" aria-hidden="true">${icon}</span>
+      <span class="history-main">
+        <span class="history-meta">${t("historyCheckinLabel")} · ${dateLabel}</span>
+        <span class="history-detail">${t(detailKey)}</span>
+      </span>
+      <span class="history-status">${t(statusKey)}</span>
+    </li>`;
+  }).join("");
 }
 
 function showRecovery() {
@@ -239,6 +271,7 @@ function applyLanguage(nextLang) {
   // generated step, timer and hear button was a tester-reported loss.
   if (isQuickTemplate($("checkin").value)) $("checkin").value = "";
   $("copyFeedback").textContent = "";
+  $("resetSessionHint").textContent = "";
   if (target) showTarget();
   renderProgress();
   if (!$("recovery").classList.contains("hidden")) {
@@ -819,6 +852,31 @@ $("sendFeedback").onclick = async () => {
   $("feedbackHint").textContent = t(sent ? "feedbackThanks" : "feedbackFailed");
   if (!sent) { sendBtn.disabled = false; starButtons.forEach(b => { b.disabled = false; }); }
   feedbackInFlight = false;
+};
+
+$("resetSession").onclick = () => {
+  if (!window.confirm(t("resetSessionConfirm"))) return;
+  state.history = [];
+  proofCounts = emptyProofCounts();
+  proofChips = [{ key: "proofDemo", live: false }];
+  lastReply = null;
+  $("checkin").value = "";
+  $("reply").textContent = "";
+  $("speakReply").classList.add("hidden");
+  clearAudioPlayer($("replyAudio"), "reset");
+  clearAudioPlayer($("excuseAudio"), "reset");
+  $("replyAudio").onplaying = null;
+  $("excuseAudio").onplaying = null;
+  if (currentAudioUrl) URL.revokeObjectURL(currentAudioUrl);
+  currentAudioUrl = null;
+  currentAudio = null;
+  $("recovery").classList.add("hidden");
+  $("step3").classList.add("hidden");
+  save();
+  setMode();
+  renderProof();
+  renderProgress();
+  $("resetSessionHint").textContent = t("resetSessionDone");
 };
 
 populateLanguages();

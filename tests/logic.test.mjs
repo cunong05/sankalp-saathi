@@ -299,7 +299,7 @@ match(appSource, /timer\.reset/);
 match(appSource, /excuseWorking/);
 const cssSource = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
 match(cssSource, /\.statusbar\{justify-content:flex-start;flex-wrap:nowrap/);
-match(indexSource, /20261229-10/);
+match(indexSource, /20261229-11/);
 
 // Tester round 2 (29 Dec): honest demo/live explanation, six-language
 // onboarding, recording feedback, step centerpiece, silence handling.
@@ -463,5 +463,57 @@ match(indexSource, /<audio id="excuseAudio" class="voiceplayer hidden" controls/
 for (const key of ["voicePreparing", "voiceSpeaking", "voiceTapPlay", "voiceFailedRetry"]) {
   eq((i18nSource.match(new RegExp(key + ":", "g")) || []).length, 6);
 }
+
+
+// Tester round 6 (29 Dec): check-in history is detailed and readable,
+// and the footer reset clears saved check-ins plus session counters only
+// after confirmation, in all six languages.
+for (const key of [
+  "historyRecentTitle", "historyCheckinLabel", "historyToday", "historyYesterday",
+  "historyDoneDetail", "historyPartialDetail", "historyMissedDetail",
+  "historyRecoveryDetail", "resetSession", "resetSessionConfirm", "resetSessionDone"
+]) {
+  eq((i18nSource.match(new RegExp(key + ":", "g")) || []).length, 6);
+}
+for (const code of ["en", "hi", "bn", "mr", "te", "ta"]) {
+  for (const key of ["statusDone", "statusPartial", "statusMissed", "statusRecovery"]) {
+    eq(uiText(code, key) === key, false);
+    eq(uiText(code, key).length > 2, true);
+  }
+  eq(uiText(code, "historyPartialDetail").includes("2"), false);
+  eq(uiText(code, "historyRecoveryDetail").includes("2"), true);
+  eq(uiText(code, "resetSessionConfirm").length > 20, true);
+}
+eq(uiText("en", "statusPartial"), "Partly done");
+match(indexSource, /id="historyTitle"[^>]*data-i18n="historyRecentTitle"/);
+match(indexSource, /id="historyList" aria-labelledby="historyTitle"/);
+match(indexSource, /<footer>[\s\S]*data-i18n="footer"[\s\S]*id="resetSession"[^>]*data-i18n="resetSession"[\s\S]*id="resetSessionHint"[\s\S]*<\/footer>/);
+match(appSource, /state\.history\.slice\(-7\)\.reverse\(\)/);
+match(appSource, /class="history-item \$\{status\}"/);
+match(appSource, /class="history-icon" aria-hidden="true"/);
+match(appSource, /historyCheckinLabel/);
+match(appSource, /formatHistoryDate\(item\.date\)/);
+match(appSource, /Intl\.DateTimeFormat\(locale/);
+match(appSource, /weekday: "short", day: "numeric", month: "short", year: "numeric"/);
+match(appSource, /historyToday/);
+match(appSource, /historyYesterday/);
+for (const icon of ["✓", "◐", "○", "↻"]) eq(appSource.includes(icon), true);
+match(cssSource, /\.history-item\.partial\{/);
+match(cssSource, /\.history-item\.done\{/);
+match(cssSource, /\.history-item\.missed\{/);
+match(cssSource, /\.history-item\.recovery\{/);
+match(cssSource, /button\.reset-session\{/);
+match(appSource, /\$\("resetSession"\)\.onclick/);
+match(appSource, /window\.confirm\(t\("resetSessionConfirm"\)\)/);
+match(appSource, /state\.history = \[\];/);
+match(appSource, /proofCounts = emptyProofCounts\(\);/);
+match(appSource, /proofChips = \[\{ key: "proofDemo", live: false \}\];/);
+match(appSource, /\$\("step3"\)\.classList\.add\("hidden"\)/);
+match(appSource, /resetSessionDone/);
+match(appSource, /clearAudioPlayer\(\$\("replyAudio"\), "reset"\)/);
+match(appSource, /clearAudioPlayer\(\$\("excuseAudio"\), "reset"\)/);
+match(appSource, /resetSessionHint"\).textContent = "";/);
+eq(appSource.includes('localStorage.removeItem("sankalp-lang")'), false);
+match(indexSource, /20261229-11/);
 
 console.log(`ALL TESTS PASS (${n} assertions)`);
