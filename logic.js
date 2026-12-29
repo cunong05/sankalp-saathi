@@ -346,6 +346,8 @@ export function targetTitleLine(target, minutesWord) {
   return target.title + " · " + target.minutes + " " + minutesWord;
 }
 
+export const LIVE_URL = "https://sankalp-saathi-cunong.vercel.app/";
+
 // Bilingual progress card in the selected language first, English second
 // (Hindi second when English is selected). Local templates keep the card
 // stable across language switches; Mayura may replace the primary line
@@ -369,6 +371,7 @@ export function progressCard(state, lang = "en") {
     secondaryLang,
     en: cards.en,
     hi: cards.hi,
-    shareText: cards[primaryLang] + "\n" + cards[secondaryLang] + "\nhttps://cunong05.github.io/sankalp-saathi/"
+    url: LIVE_URL,
+    shareText: cards[primaryLang] + "\n" + cards[secondaryLang] + "\n" + LIVE_URL
   };
 }

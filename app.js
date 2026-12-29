@@ -1,9 +1,9 @@
 import {
   onboardingPlan, judgeCheckin, replyFor, recoveryPlan, progressCard,
   streakSummary, excusePlan, emptyProofCounts, recordProof, makeDailyTarget,
-  upsertHistory, nextProofChips, proofMode, targetTitleLine
-} from "./logic.js?v=20261229-3";
-import { UI_STRINGS, activeUiLanguages, normalizeUiLanguage, uiText } from "./i18n.js?v=20261229-3";
+  upsertHistory, nextProofChips, proofMode, targetTitleLine, LIVE_URL
+} from "./logic.js?v=20261229-4";
+import { UI_STRINGS, activeUiLanguages, normalizeUiLanguage, uiText } from "./i18n.js?v=20261229-4";
 
 const $ = id => document.getElementById(id);
 const state = JSON.parse(localStorage.getItem("sankalp") || '{"history":[]}');
@@ -423,15 +423,113 @@ async function copyShareText() {
   }
 }
 $("copyCard").onclick = copyShareText;
+
+// Share goes to the phone share sheet (Web Share API) with the live URL;
+// where that is unavailable the card text is copied instead, with a clear
+// copied status. Guards stop double taps from stacking shares/downloads.
+let shareInFlight = false;
 $("shareCard").onclick = async () => {
-  const text = progressCard(state, lang).shareText;
-  if (navigator.share) {
-    try {
-      await navigator.share({ title: "Sankalp Saathi", text });
-      return;
-    } catch {}
+  if (shareInFlight) return;
+  shareInFlight = true;
+  $("shareCard").disabled = true;
+  try {
+    const card = progressCard(state, lang);
+    const text = card.primary + "\n" + card.secondary;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "Sankalp Saathi", text, url: LIVE_URL });
+        $("copyFeedback").textContent = t("cardShared");
+        return;
+      } catch (e) {
+        if (e && e.name === "AbortError") return; // user closed the sheet
+      }
+    }
+    await copyShareText();
+  } finally {
+    shareInFlight = false;
+    $("shareCard").disabled = false;
   }
-  copyShareText();
+};
+
+function wrapCardLines(ctx, text, maxWidth) {
+  const lines = [];
+  let line = "";
+  for (const word of String(text).split(/\s+/)) {
+    const trial = line ? line + " " + word : word;
+    if (ctx.measureText(trial).width > maxWidth && line) {
+      lines.push(line);
+      line = word;
+    } else line = trial;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+// PNG progress card drawn on canvas from the same bilingual data, sized to
+// the wrapped text so nothing is clipped.
+function drawCardImage(card) {
+  const W = 1080, pad = 72, inner = W - pad * 2;
+  const measure = document.createElement("canvas").getContext("2d");
+  measure.font = "600 46px system-ui, sans-serif";
+  const primaryLines = wrapCardLines(measure, card.primary, inner);
+  measure.font = "500 42px system-ui, sans-serif";
+  const secondaryLines = wrapCardLines(measure, card.secondary, inner - 56);
+  const lineH = 64, secLineH = 60;
+  const H = pad + 70 + 36 + primaryLines.length * lineH + 44 +
+    secondaryLines.length * secLineH + 56 + 44 + 54 + pad;
+  const canvas = document.createElement("canvas");
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#fff7ea"; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "#e8a558"; ctx.lineWidth = 6;
+  ctx.strokeRect(24, 24, W - 48, H - 48);
+  let y = pad + 52;
+  ctx.fillStyle = "#b85c14";
+  ctx.font = "700 52px system-ui, sans-serif";
+  ctx.fillText("Sankalp Saathi \u00b7 \u0938\u0902\u0915\u0932\u094d\u092a \u0938\u093e\u0925\u0940", pad, y);
+  y += 36;
+  ctx.fillStyle = "#2b2118";
+  ctx.font = "600 46px system-ui, sans-serif";
+  for (const line of primaryLines) { y += lineH; ctx.fillText(line, pad, y); }
+  y += 44;
+  const boxY = y - 8, boxH = secondaryLines.length * secLineH + 48;
+  ctx.fillStyle = "#ffe9dd";
+  ctx.beginPath(); ctx.roundRect(pad, boxY, inner, boxH, 24); ctx.fill();
+  ctx.fillStyle = "#2b2118";
+  ctx.font = "500 42px system-ui, sans-serif";
+  let sy = boxY + 24;
+  for (const line of secondaryLines) { sy += secLineH; ctx.fillText(line, pad + 28, sy - 14); }
+  y = boxY + boxH + 44;
+  ctx.fillStyle = "#b85c14";
+  ctx.font = "600 36px system-ui, sans-serif";
+  ctx.fillText(LIVE_URL, pad, y + 36);
+  return canvas;
+}
+
+let downloadInFlight = false;
+$("downloadCard").onclick = async () => {
+  if (downloadInFlight) return;
+  downloadInFlight = true;
+  $("downloadCard").disabled = true;
+  try {
+    const canvas = drawCardImage(progressCard(state, lang));
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+    if (!blob) throw new Error("png failed");
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "sankalp-saathi-progress.png";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    $("copyFeedback").textContent = t("cardDownloaded");
+  } catch {
+    $("copyFeedback").textContent = t("cardDownloadFailed");
+  } finally {
+    downloadInFlight = false;
+    $("downloadCard").disabled = false;
+  }
 };
 
 // One voice path everywhere: record, send to Saaras in live mode, and fall

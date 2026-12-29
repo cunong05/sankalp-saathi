@@ -145,7 +145,8 @@ match(card.en, /1 done/);
 match(card.en, /2 days kept/);
 match(card.hi, /संकल्प साथी/);
 match(card.hi, /अकेले वादा न करें/);
-match(card.shareText, /cunong05\.github\.io\/sankalp-saathi/);
+match(card.shareText, /sankalp-saathi-cunong\.vercel\.app/);
+eq(card.shareText.includes("github.io"), false);
 
 
 // QA Day 4 regressions: duplicate same-day check-ins count once
@@ -184,7 +185,7 @@ match(bnCard.primary, /সংকল্প সাথী/);
 const enCard = progressCard({ history: [] }, "en");
 eq(enCard.secondaryLang, "hi");
 match(enCard.secondary, /संकल्प साथी/);
-match(teCard.shareText, /cunong05\.github\.io\/sankalp-saathi/);
+match(teCard.shareText, /sankalp-saathi-cunong\.vercel\.app/);
 
 // QA Day 4: proof chips never duplicate and never mix demo with live
 let chips = [{ key: "proofDemo", live: false }];
@@ -252,5 +253,21 @@ eq(feedbackApi.includes("@gmail"), false);
 eq(appSource.includes("@gmail"), false);
 eq(indexSource.includes("@gmail"), false);
 match(feedbackApi, /rateLimited/);
+
+// Progress card share/download: Web Share with live URL, PNG canvas, guards
+match(appSource, /navigator\.share\(\{ title: "Sankalp Saathi", text, url: LIVE_URL \}\)/);
+match(appSource, /if \(shareInFlight\) return;/);
+match(appSource, /if \(downloadInFlight\) return;/);
+match(appSource, /canvas\.toBlob\(resolve, "image\/png"\)/);
+match(appSource, /sankalp-saathi-progress\.png/);
+match(indexSource, /id="downloadCard"/);
+eq(appSource.includes("github.io"), false);
+eq(indexSource.includes("github.io"), false);
+const logicSource = readFileSync(new URL("../logic.js", import.meta.url), "utf8");
+eq(logicSource.includes("github.io"), false);
+match(logicSource, /LIVE_URL = "https:\/\/sankalp-saathi-cunong\.vercel\.app\/"/);
+const i18nSource = readFileSync(new URL("../i18n.js", import.meta.url), "utf8");
+eq((i18nSource.match(/downloadCard:/g) || []).length, 6);
+eq((i18nSource.match(/cardDownloaded:/g) || []).length, 6);
 
 console.log(`ALL TESTS PASS (${n} assertions)`);
