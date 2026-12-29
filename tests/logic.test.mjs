@@ -225,7 +225,7 @@ for (const code of ["en", "hi", "bn", "mr", "te", "ta"]) {
 const appSource = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 match(appSource, /if \(speakInFlight \|\| !text\.trim\(\)\) return;/);
 match(appSource, /hearButtons\.forEach\(b => \{ b\.disabled = true; \}\);/);
-match(appSource, /audio\.onended = resolve;/);
+match(appSource, /audio\.onended = \(\) => resolve\("ended"\);/);
 match(appSource, /speakInFlight = false;/);
 
 // Feedback section: strings in all six languages, double-tap guard,
@@ -299,7 +299,7 @@ match(appSource, /timer\.reset/);
 match(appSource, /excuseWorking/);
 const cssSource = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
 match(cssSource, /\.statusbar\{justify-content:flex-start;flex-wrap:nowrap/);
-match(indexSource, /20261229-7/);
+match(indexSource, /20261229-8/);
 
 // Tester round 2 (29 Dec): honest demo/live explanation, six-language
 // onboarding, recording feedback, step centerpiece, silence handling.
@@ -337,5 +337,61 @@ for (const code of ["en-IN","hi-IN","bn-IN","mr-IN","te-IN","ta-IN"]) {
 }
 match(apiSource, /language_code: langCode\(lang\)/);
 match(apiSource, /form\.append\("language_code", langCode\(lang\)\)/);
+
+// Tester round 3 (29 Dec): hear buttons use a real DOM audio element with
+// tap-gesture unlock and tap-to-play fallback, never a detached Audio().
+match(indexSource, /<audio id="replyAudio" class="voiceplayer hidden" controls/);
+match(indexSource, /<audio id="excuseAudio" class="voiceplayer hidden" controls/);
+match(appSource, /SILENT_WAV/);
+match(appSource, /createObjectURL\(new Blob/);
+match(appSource, /NotAllowedError/);
+match(appSource, /voiceTapPlay/);
+eq(appSource.includes("new Audio("), false);
+for (const code of ["en", "hi", "bn", "mr", "te", "ta"]) {
+  eq(uiText(code, "voiceTapPlay") === "voiceTapPlay", false);
+  eq(uiText(code, "cardLanguages", { primary: "A", secondary: "B" }).includes("A + B"), true);
+  eq(uiText(code, "historyLineOne").includes("1"), true);
+}
+// Grammar: singular day/check-in, plural otherwise, no "(s)" anywhere.
+const oneDay = progressCard({ history: [{ date: "2026-12-29", status: "done" }] }, "en");
+match(oneDay.primary, /1 day kept/);
+eq(oneDay.primary.includes("1 days"), false);
+const twoDays = progressCard({ history: [
+  { date: "2026-12-28", status: "done" }, { date: "2026-12-29", status: "done" }
+] }, "en");
+match(twoDays.primary, /2 days kept/);
+eq(uiText("en", "historyLineOne").startsWith("1 check-in saved"), true);
+eq(uiText("en", "historyLine", { count: 3 }).startsWith("3 check-ins saved"), true);
+eq(JSON.stringify(UI_STRINGS).includes("(s)"), false);
+match(appSource, /checkinCount === 1/);
+// Section numbering identical in static HTML and i18n: 1, 2, 3, 4.
+match(indexSource, /data-i18n="onboardTitle">1\./);
+match(indexSource, /data-i18n="excuseTitle">2\./);
+match(indexSource, /data-i18n="todayTitle">3\./);
+match(indexSource, /data-i18n="weekTitle">4\./);
+for (const code of ["en", "hi", "bn", "mr", "te", "ta"]) {
+  eq(uiText(code, "onboardTitle").startsWith("1."), true);
+  eq(uiText(code, "excuseTitle").startsWith("2."), true);
+  eq(uiText(code, "todayTitle").startsWith("3."), true);
+  eq(uiText(code, "weekTitle").startsWith("4."), true);
+}
+// Week card: all six languages selectable on the card, primary follows.
+for (const code of ["en", "hi", "bn", "mr", "te", "ta"]) {
+  const card = progressCard({ history: [{ date: "2026-12-29", status: "done" }] }, code);
+  eq(card.primaryLang, code);
+  eq(card.secondaryLang, code === "en" ? "hi" : "en");
+}
+match(indexSource, /id="cardLangChips"/);
+match(indexSource, /id="cardLangLine"/);
+match(appSource, /cardLangChips/);
+match(appSource, /chip\.onclick = \(\) => applyLanguage\(chip\.dataset\.lang\);/);
+// Blank-page hardening: corrupt storage cannot kill the module, boot
+// watchdog and noscript present, index served no-store.
+match(appSource, /readStored/);
+match(appSource, /__saathiBooted = true/);
+match(indexSource, /__saathiBooted/);
+match(indexSource, /<noscript>/);
+const vercelSource = readFileSync(new URL("../vercel.json", import.meta.url), "utf8");
+match(vercelSource, /no-store/);
 
 console.log(`ALL TESTS PASS (${n} assertions)`);

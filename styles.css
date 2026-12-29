@@ -81,3 +81,6 @@ button.record.processing{opacity:.75}
 .excuse-plan.spotlight{animation:spotlight 1.6s ease-out}
 @keyframes spotlight{0%{box-shadow:0 0 0 0 rgba(224,138,0,.55)}100%{box-shadow:0 0 0 22px rgba(224,138,0,0)}}
 @media (prefers-reduced-motion:reduce){button.record.recording,.excuse-plan.spotlight{animation:none}}
+.voiceplayer{display:block;width:100%;margin-top:10px}
+.voiceplayer.hidden{display:none}
+.chip.active{background:#e08a00;color:#fff;border-color:#e08a00;font-weight:700}

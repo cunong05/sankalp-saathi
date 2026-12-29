@@ -109,3 +109,12 @@ The live deployment runs the serverless proxy in `api/sarvam.js` with `SARVAM_AP
 - The 2-minute step is the visual centerpiece after a reply: highlighted card, smooth scroll to center, Hear Saathi before Start the 2 minutes.
 - Excuse replies are prompted to reflect the user's exact obstacle and tailor the step, verified live on four tester scenarios.
 - Tests: 440 assertions in `tests/logic.test.mjs`, all passing.
+
+## Tester round 3 fixes (Dec 29, 2026)
+
+- Hear buttons now play through a real audio element in the page, unlocked inside the tap before the TTS fetch, with visible controls as a tap-to-play fallback if autoplay is refused after the fetch. Live TTS verified returning valid MP3 audio in English and Hindi.
+- Blank-reload hardening: corrupt or blocked browser storage can no longer kill the app script, a boot watchdog shows a reload path if the module fails to load, a noscript note is present, and the index page is served no-store.
+- Grammar: "1 day kept" and "1 check-in saved" singular, plurals otherwise, in the card and history line.
+- Section numbering is 1, 2, 3, 4 in the static page and all six languages, identical before and after a promise is made.
+- The week card carries its own six-language switcher and names its two card languages, so all six languages are visible and selectable where the card is. Telugu and Tamil copy still has no native proofread.
+- Tests: 521 assertions in `tests/logic.test.mjs`, all passing.

@@ -1,8 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title data-i18n="pageTitle">Sankalp Saathi: one small promise a day</title>
-<link rel="stylesheet" href="styles.css?v=20261229-7"></head>
+<link rel="stylesheet" href="styles.css?v=20261229-8"></head>
 <body>
+<noscript><p style="padding:16px;font-weight:700">Sankalp Saathi needs JavaScript for voice and check-ins. Please enable JavaScript, then reload.</p></noscript>
 <div class="statusbar" aria-label="Sarvam live or demo status">
   <p class="statuspill demo" id="modeBadge" aria-live="polite">○ Demo samples until your first live reply</p>
   <p class="sessionstrip" id="sessionStrip" aria-live="polite"></p>
@@ -48,7 +49,7 @@
 
 <section class="card excuse-card" id="excuseCard">
   <p class="eyebrow" data-i18n="excuseEyebrow">Stop procrastinating</p>
-  <h2 data-i18n="excuseTitle">Feeling like later?</h2>
+  <h2 data-i18n="excuseTitle">2. Feeling like later?</h2>
   <p data-i18n="excuseIntro">Name the excuse. Saathi turns it into one kind 2-minute step you can start now.</p>
   <button id="openExcuse" class="primary" type="button" data-i18n="excuseButton">I will do it later</button>
 
@@ -77,12 +78,13 @@
         <button id="resetExcuseTimer" type="button" data-i18n="timerReset">Reset</button>
       </div>
       <p class="hint" id="excuseVoiceHint" aria-live="polite"></p>
+      <audio id="excuseAudio" class="voiceplayer hidden" controls preload="auto"></audio>
     </div>
   </div>
 </section>
 
 <section class="card hidden" id="step2">
-  <h2 data-i18n="todayTitle">2. Today's small promise</h2>
+  <h2 data-i18n="todayTitle">3. Today's small promise</h2>
   <p class="target" id="targetTitle"></p>
   <p id="targetDetail"></p>
   <p class="streak" id="streakLine" aria-live="polite"></p>
@@ -102,6 +104,7 @@
   <p class="reply" id="reply" aria-live="polite"></p>
   <button id="speakReply" class="hidden" type="button" data-i18n="hearReply">Hear Saathi reply</button>
   <p class="hint" id="replyVoiceHint" aria-live="polite"></p>
+  <audio id="replyAudio" class="voiceplayer hidden" controls preload="auto"></audio>
 
   <div class="recovery hidden" id="recovery">
     <strong id="recoveryTitle"></strong>
@@ -123,7 +126,9 @@
 </section>
 
 <section class="card hidden" id="step3">
-  <h2 data-i18n="weekTitle">3. Your week, in two languages</h2>
+  <h2 data-i18n="weekTitle">4. Your week, in two languages</h2>
+  <p class="hint" id="cardLangLine" aria-live="polite"></p>
+  <div class="row chips" id="cardLangChips" aria-label="Progress card language"></div>
   <div class="sharecard">
     <p class="sharehead">Sankalp Saathi · संकल्प साथी</p>
     <p id="cardEn"></p>
@@ -175,5 +180,16 @@
 </section>
 </main>
 <footer data-i18n="footer">Built for the Sarvam Year-End Hackathon, Dec 25-30, 2026. Your entries stay in this browser.</footer>
-<script type="module" src="app.js?v=20261229-7"></script>
+<script>
+setTimeout(function () {
+  if (!window.__saathiBooted) {
+    var bar = document.createElement("p");
+    bar.setAttribute("role", "alert");
+    bar.style.cssText = "margin:12px;padding:12px 16px;border:2px solid #b3261e;border-radius:12px;background:#fff3df;font-weight:700";
+    bar.innerHTML = 'The app did not finish loading. <a href="">Tap here to reload</a>.';
+    document.body.prepend(bar);
+  }
+}, 9000);
+</script>
+<script type="module" src="app.js?v=20261229-8"></script>
 </body></html>

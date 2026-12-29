@@ -355,7 +355,7 @@ export const LIVE_URL = "https://sankalp-saathi-cunong.vercel.app/";
 export function progressCard(state, lang = "en") {
   const s = streakSummary(state.history);
   const cards = {
-    en: `My Sankalp Saathi week: ${s.done} done, ${s.partial} partial, ${s.recovery} recovery, ${s.kept} days kept. One small promise a day. This year, do not promise alone.`,
+    en: `My Sankalp Saathi week: ${s.done} done, ${s.partial} partial, ${s.recovery} recovery, ${s.kept} ${s.kept === 1 ? "day" : "days"} kept. One small promise a day. This year, do not promise alone.`,
     hi: `मेरा संकल्प साथी सप्ताह: ${s.done} पूरे, ${s.partial} आधे, ${s.recovery} रिकवरी, ${s.kept} दिन निभाए। रोज़ एक छोटा वादा। इस साल, अकेले वादा न करें।`,
     bn: `আমার সংকল্প সাথী সপ্তাহ: ${s.done} সম্পন্ন, ${s.partial} আংশিক, ${s.recovery} রিকভারি, ${s.kept} দিন রাখা হয়েছে। প্রতিদিন এক ছোট প্রতিশ্রুতি। এই বছর, একা প্রতিশ্রুতি দেবেন না।`,
     mr: `माझा संकल्प साथी आठवडा: ${s.done} पूर्ण, ${s.partial} अर्धे, ${s.recovery} रिकव्हरी, ${s.kept} दिवस पाळले. रोज एक लहान वचन. या वर्षी, एकटे वचन देऊ नका.`,

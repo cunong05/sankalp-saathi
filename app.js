@@ -2,16 +2,19 @@ import {
   onboardingPlan, judgeCheckin, replyFor, recoveryPlan, progressCard,
   streakSummary, excusePlan, emptyProofCounts, recordProof, makeDailyTarget,
   upsertHistory, nextProofChips, proofMode, targetTitleLine, LIVE_URL
-} from "./logic.js?v=20261229-7";
-import { UI_STRINGS, activeUiLanguages, normalizeUiLanguage, uiText } from "./i18n.js?v=20261229-7";
+} from "./logic.js?v=20261229-8";
+import { UI_STRINGS, activeUiLanguages, normalizeUiLanguage, uiText } from "./i18n.js?v=20261229-8";
 
 const $ = id => document.getElementById(id);
-const state = JSON.parse(localStorage.getItem("sankalp") || '{"history":[]}');
+const readStored = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
+let state = { history: [] };
+try { state = JSON.parse(readStored("sankalp") || '{"history":[]}'); } catch { state = { history: [] }; }
+if (!state || typeof state !== "object") state = { history: [] };
 if (!Array.isArray(state.history)) state.history = [];
 let target = state.target || null;
 // Shareable language link: ?lang=bn or ?lang=mr opens straight in that language.
 const urlLang = new URLSearchParams(location.search).get("lang");
-let lang = normalizeUiLanguage(urlLang || localStorage.getItem("sankalp-lang") || state.lang || "en");
+let lang = normalizeUiLanguage(urlLang || readStored("sankalp-lang") || state.lang || "en");
 let proofCounts = emptyProofCounts();
 let proofChips = [{ key: "proofDemo", live: false }];
 let lastExcuse = "";
@@ -23,8 +26,10 @@ let currentAudio = null;
 
 const save = () => {
   state.lang = lang;
-  localStorage.setItem("sankalp", JSON.stringify(state));
-  localStorage.setItem("sankalp-lang", lang);
+  try {
+    localStorage.setItem("sankalp", JSON.stringify(state));
+    localStorage.setItem("sankalp-lang", lang);
+  } catch { /* storage blocked/full: the session still works in memory */ }
 };
 const today = () => new Date().toISOString().slice(0, 10);
 const t = (key, vars) => uiText(lang, key, vars);
@@ -121,7 +126,23 @@ function renderProgress() {
   $("cardEn").lang = card.primaryLang;
   $("cardHi").textContent = card.secondary;
   $("cardHi").lang = card.secondaryLang;
-  $("historyLine").textContent = t("historyLine", { count: summary.done + summary.partial + summary.missed + summary.recovery });
+  const checkinCount = summary.done + summary.partial + summary.missed + summary.recovery;
+  $("historyLine").textContent = checkinCount === 1
+    ? t("historyLineOne")
+    : t("historyLine", { count: checkinCount });
+  const langLabel = code => {
+    const found = activeUiLanguages().find(language => language.code === code);
+    return found ? found.nativeLabel + (code === "en" ? "" : " (" + found.label + ")") : code;
+  };
+  $("cardLangLine").textContent = t("cardLanguages", {
+    primary: langLabel(card.primaryLang),
+    secondary: langLabel(card.secondaryLang)
+  });
+  document.querySelectorAll("#cardLangChips .chip").forEach(chip => {
+    const active = chip.dataset.lang === lang;
+    chip.classList.toggle("active", active);
+    chip.setAttribute("aria-pressed", active ? "true" : "false");
+  });
   $("historyList").innerHTML = state.history.slice(-7).map(item =>
     `<li class="${item.status}">${item.date.slice(5)} · ${t("status" + item.status[0].toUpperCase() + item.status.slice(1))}</li>`
   ).join("");
@@ -235,6 +256,14 @@ function populateLanguages() {
   $("lang").innerHTML = activeUiLanguages().map(language =>
     `<option value="${language.code}">${language.nativeLabel}${language.code === "en" ? "" : " · " + language.label}</option>`
   ).join("");
+  // The week card carries its own six-language switcher so the claim is
+  // visible where the card is, not only in the onboarding select.
+  $("cardLangChips").innerHTML = activeUiLanguages().map(language =>
+    `<button class="chip" type="button" data-lang="${language.code}" aria-pressed="false">${language.nativeLabel}</button>`
+  ).join("");
+  document.querySelectorAll("#cardLangChips .chip").forEach(chip => {
+    chip.onclick = () => applyLanguage(chip.dataset.lang);
+  });
 }
 
 $("lang").onchange = () => applyLanguage($("lang").value);
@@ -405,41 +434,76 @@ $("doneExcuse").onclick = () => {
   $("step3").classList.remove("hidden");
 };
 
-// One voice playback at a time: the TTS request has visible delay, so an
-// unguarded button invites double taps, duplicate requests, and doubled
-// audio. Both hear buttons lock from the first tap until playback ends.
-async function speakText(text, hintId, button) {
+// One voice playback at a time, through a real <audio> element in the
+// DOM. Tester round 3 found no audio element and no sound in headless
+// sessions: the old code played a detached Audio() from a data URI
+// after a 3-6s TTS fetch, by which time the tap gesture that autoplay
+// policy requires can already have expired, so play() could be refused
+// with nothing visible to press. Now the element is unlocked
+// synchronously inside the tap, the fetched MP3 loads as a blob URL,
+// controls stay visible as a tap-to-play fallback, and status stays
+// honest: preparing, speaking, tap play, or failed with retry.
+const SILENT_WAV = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+let currentAudioUrl = null;
+
+async function speakText(text, hintId, button, audioId) {
   if (speakInFlight || !text.trim()) return;
   speakInFlight = true;
   const hearButtons = [$("speakReply"), $("speakExcuse")];
   hearButtons.forEach(b => { b.disabled = true; });
   button.textContent = t("voicePreparing");
   $(hintId).textContent = t("voicePreparing");
-  let played = false;
+  const audio = $(audioId);
+  // Unlock inside the tap gesture, before any await.
+  try {
+    if (currentAudio && currentAudio !== audio) currentAudio.pause();
+    audio.src = SILENT_WAV;
+    const unlock = audio.play();
+    if (unlock && unlock.catch) unlock.catch(() => {});
+  } catch { /* controls below are the fallback */ }
+  currentAudio = audio;
+  let outcome = "failed";
   try {
     const json = await postSarvam({ action: "tts", lang, text: text.trim().slice(0, 400) }, 20000);
     if (!json.audio_base64) throw new Error("empty audio");
-    if (currentAudio) { currentAudio.pause(); currentAudio = null; }
-    const audio = new Audio("data:" + (json.mime || "audio/mpeg") + ";base64," + json.audio_base64);
-    currentAudio = audio;
+    const bytes = Uint8Array.from(atob(json.audio_base64), c => c.charCodeAt(0));
+    if (currentAudioUrl) URL.revokeObjectURL(currentAudioUrl);
+    currentAudioUrl = URL.createObjectURL(new Blob([bytes], { type: json.mime || "audio/mpeg" }));
+    audio.src = currentAudioUrl;
+    audio.classList.remove("hidden");
     const finished = new Promise((resolve, reject) => {
-      audio.onended = resolve;
-      audio.onerror = reject;
+      audio.onended = () => resolve("ended");
+      audio.onerror = () => reject(new Error("audio error"));
     });
-    await audio.play();
+    try {
+      // play() can hang in headless/no-device browsers; never leave the
+      // buttons locked forever waiting for it to settle.
+      await Promise.race([
+        audio.play(),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("play timeout")), 8000))
+      ]);
+    } catch (playError) {
+      // Autoplay refused or no output device: the voice itself is
+      // ready in the visible player, one tap plays it. Not a failure
+      // of the live call, and not counted as spoken yet.
+      if (playError && playError.name === "NotAllowedError") {
+        outcome = "tapplay";
+        $(hintId).textContent = t("voiceTapPlay");
+        audio.focus({ preventScroll: true });
+        return;
+      }
+      throw playError;
+    }
     button.textContent = t("voiceSpeaking");
     $(hintId).textContent = t("voiceSpeaking");
-    await finished;
-    played = true;
+    outcome = await finished;
     $(hintId).textContent = "";
     liveProof("spoken", "proofSpoken");
   } catch {
-    if (currentAudio) { currentAudio.pause(); currentAudio = null; }
     $(hintId).textContent = t("voiceFailedRetry");
     // No demoProof here: a failed live TTS call is an error with a
     // retry, not a demo sample, and must not contradict the live pill.
   } finally {
-    if (played) currentAudio = null;
     speakInFlight = false;
     hearButtons.forEach(b => {
       b.disabled = false;
@@ -448,8 +512,8 @@ async function speakText(text, hintId, button) {
   }
 }
 
-$("speakReply").onclick = () => speakText($("reply").textContent, "replyVoiceHint", $("speakReply"));
-$("speakExcuse").onclick = () => speakText($("excuseReply").textContent, "excuseVoiceHint", $("speakExcuse"));
+$("speakReply").onclick = () => speakText($("reply").textContent, "replyVoiceHint", $("speakReply"), "replyAudio");
+$("speakExcuse").onclick = () => speakText($("excuseReply").textContent, "excuseVoiceHint", $("speakExcuse"), "excuseAudio");
 
 async function copyShareText() {
   const text = progressCard(state, lang).shareText;
@@ -721,3 +785,4 @@ if (target) {
   renderProgress();
   if (state.history.length) $("step3").classList.remove("hidden");
 }
+window.__saathiBooted = true;
