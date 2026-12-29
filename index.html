@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title data-i18n="pageTitle">Sankalp Saathi: one small promise a day</title>
-<link rel="stylesheet" href="styles.css?v=20261229-1"></head>
+<link rel="stylesheet" href="styles.css?v=20261229-2"></head>
 <body>
 <div class="statusbar" aria-label="Sarvam live or demo status">
   <p class="statuspill demo" id="modeBadge" aria-live="polite">● Demo mode, sample replies</p>
@@ -144,7 +144,27 @@
   </ol>
   <p data-i18n="howHonest">The status pill always shows whether you are seeing live Sarvam or demo samples.</p>
 </section>
+
+<section class="card" id="feedbackCard">
+  <h2 data-i18n="feedbackTitle">Tell us how Saathi felt</h2>
+  <p data-i18n="feedbackIntro">Tried it? Rate your experience and tell us what worked or felt broken.</p>
+  <p class="type-label" id="feedbackRatingLabel" data-i18n="feedbackRatingLabel">Your rating</p>
+  <div class="row feedback-stars" role="radiogroup" aria-labelledby="feedbackRatingLabel">
+    <button class="star" type="button" data-rating="1" aria-label="1 of 5">☆</button>
+    <button class="star" type="button" data-rating="2" aria-label="2 of 5">☆</button>
+    <button class="star" type="button" data-rating="3" aria-label="3 of 5">☆</button>
+    <button class="star" type="button" data-rating="4" aria-label="4 of 5">☆</button>
+    <button class="star" type="button" data-rating="5" aria-label="5 of 5">☆</button>
+  </div>
+  <label class="type-label" for="feedbackText" data-i18n="feedbackTitle">Tell us how Saathi felt</label>
+  <textarea id="feedbackText" rows="3" data-i18n-placeholder="feedbackPlaceholder" placeholder="What worked? What felt broken?"></textarea>
+  <div class="row">
+    <button id="sendFeedback" class="primary" type="button" data-i18n="feedbackSend">Send feedback</button>
+    <a id="feedbackGithub" class="hidden" href="https://github.com/cunong05/sankalp-saathi/issues/new" target="_blank" rel="noopener" data-i18n="feedbackGithub">Send it on GitHub</a>
+  </div>
+  <p class="hint" id="feedbackHint" aria-live="polite"></p>
+</section>
 </main>
 <footer data-i18n="footer">Built for the Sarvam Year-End Hackathon, Dec 25-30, 2026. Your entries stay in this browser.</footer>
-<script type="module" src="app.js?v=20261229-1"></script>
+<script type="module" src="app.js?v=20261229-2"></script>
 </body></html>

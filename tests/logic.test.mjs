@@ -227,4 +227,21 @@ match(appSource, /hearButtons\.forEach\(b => \{ b\.disabled = true; \}\);/);
 match(appSource, /audio\.onended = resolve;/);
 match(appSource, /speakInFlight = false;/);
 
+// Feedback section: strings in all six languages, double-tap guard,
+// local save only plus prefilled GitHub issue route, no server claim.
+for (const code of ["en", "hi", "bn", "mr", "te", "ta"]) {
+  for (const key of ["feedbackTitle", "feedbackIntro", "feedbackRatingLabel", "feedbackPlaceholder", "feedbackSend", "feedbackThanks", "feedbackGithub", "feedbackNeedInput"]) {
+    eq(typeof uiText(code, key), "string");
+    eq(uiText(code, key) === key, false);
+  }
+}
+match(appSource, /if \(feedbackInFlight\) return;/);
+match(appSource, /sendBtn\.disabled = true;/);
+match(appSource, /sankalp-feedback/);
+match(appSource, /github\.com\/cunong05\/sankalp-saathi\/issues\/new/);
+const indexSource = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+match(indexSource, /id="feedbackCard"/);
+eq(indexSource.indexOf('id="feedbackCard"') > indexSource.indexOf('class="story"'), true);
+eq((indexSource.match(/class="star"/g) || []).length, 5);
+
 console.log(`ALL TESTS PASS (${n} assertions)`);

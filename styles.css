@@ -64,3 +64,8 @@ footer{text-align:center;color:#8a7458;padding:24px;font-size:14px}
   .row button{flex:1 1 auto}
   .timer{font-size:38px}
 }
+.feedback-stars{gap:6px;margin:4px 0 8px}
+button.star{min-width:48px;min-height:48px;padding:6px 10px;font-size:26px;line-height:1;color:#b45a1b;background:#fff3df}
+button.star.selected{background:#e08a00;color:#fff;border-color:#e08a00}
+#feedbackGithub{display:inline-block;padding:11px 18px;border-radius:999px;border:1px solid #c98a4b;color:#7a3d0d;font-weight:700;text-decoration:none;background:#fff3df}
+#feedbackGithub.hidden{display:none}

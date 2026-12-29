@@ -2,8 +2,8 @@ import {
   onboardingPlan, judgeCheckin, replyFor, recoveryPlan, progressCard,
   streakSummary, excusePlan, emptyProofCounts, recordProof, makeDailyTarget,
   upsertHistory, nextProofChips, proofMode, targetTitleLine
-} from "./logic.js?v=20261229-1";
-import { UI_STRINGS, activeUiLanguages, normalizeUiLanguage, uiText } from "./i18n.js?v=20261229-1";
+} from "./logic.js?v=20261229-2";
+import { UI_STRINGS, activeUiLanguages, normalizeUiLanguage, uiText } from "./i18n.js?v=20261229-2";
 
 const $ = id => document.getElementById(id);
 const state = JSON.parse(localStorage.getItem("sankalp") || '{"history":[]}');
@@ -501,6 +501,48 @@ async function recordTo(targetId, button, hintId) {
 $("recordBtn").onclick = () => recordTo("resolution", $("recordBtn"), "voiceHint");
 $("recordCheckin").onclick = () => recordTo("checkin", $("recordCheckin"), "checkinHint");
 $("recordExcuse").onclick = () => recordTo("excuseText", $("recordExcuse"), "excuseHint");
+
+// Feedback (bottom section): saved in this browser only, plus a prefilled
+// GitHub issue link so a tester can actually send it to the maker.
+// No server claim is made anywhere in this flow.
+let feedbackRating = 0;
+let feedbackInFlight = false;
+const starButtons = [...document.querySelectorAll(".star")];
+starButtons.forEach(btn => {
+  btn.onclick = () => {
+    feedbackRating = Number(btn.dataset.rating);
+    starButtons.forEach(b => {
+      const on = Number(b.dataset.rating) <= feedbackRating;
+      b.classList.toggle("selected", on);
+      b.textContent = on ? "★" : "☆";
+      b.setAttribute("aria-checked", Number(b.dataset.rating) === feedbackRating ? "true" : "false");
+    });
+  };
+});
+$("sendFeedback").onclick = () => {
+  if (feedbackInFlight) return;
+  const text = $("feedbackText").value.trim();
+  if (!feedbackRating && !text) {
+    $("feedbackHint").textContent = t("feedbackNeedInput");
+    return;
+  }
+  feedbackInFlight = true;
+  const sendBtn = $("sendFeedback");
+  sendBtn.disabled = true;
+  starButtons.forEach(b => { b.disabled = true; });
+  try {
+    const saved = JSON.parse(localStorage.getItem("sankalp-feedback") || "[]");
+    saved.push({ rating: feedbackRating, text, lang, at: new Date().toISOString() });
+    localStorage.setItem("sankalp-feedback", JSON.stringify(saved));
+  } catch { /* storage full/blocked: still offer the GitHub route below */ }
+  const title = encodeURIComponent(`Feedback: ${feedbackRating ? feedbackRating + "/5" : "no rating"}`);
+  const body = encodeURIComponent(`Rating: ${feedbackRating || "-"}/5\nLanguage: ${lang}\n\n${text}`);
+  const link = $("feedbackGithub");
+  link.href = `https://github.com/cunong05/sankalp-saathi/issues/new?title=${title}&body=${body}`;
+  link.classList.remove("hidden");
+  $("feedbackHint").textContent = t("feedbackThanks");
+  feedbackInFlight = false;
+};
 
 populateLanguages();
 applyLanguage(lang);
