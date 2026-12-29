@@ -99,4 +99,4 @@ The live deployment runs the serverless proxy in `api/sarvam.js` with `SARVAM_AP
 - Hear buttons lock during TTS loading and playback with a speaking status, so double taps no longer double the voice.
 - Bottom feedback section: star rating plus text, delivered to the maker's inbox through `/api/feedback` with the destination hidden server-side, local backup in the browser, GitHub issue as a second route.
 - Progress card Share uses the phone share sheet with the live Vercel URL (copy fallback), and Download card image saves a PNG of the bilingual card drawn on canvas. Old github.io link removed everywhere.
-- Tests: 311 assertions in `tests/logic.test.mjs`, all passing.
+- Tests: 360 assertions in `tests/logic.test.mjs`, all passing.

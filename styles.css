@@ -56,7 +56,9 @@ footer{text-align:center;color:#8a7458;padding:24px;font-size:14px}
 .history li.recovery{background:#e3f0dc;border-color:#38512f;font-weight:bold}
 .history li.missed{background:#fdeee2;border-color:#e8a558}
 @media (max-width:560px){
-  .statusbar{justify-content:flex-start}
+  .statusbar{justify-content:flex-start;flex-wrap:nowrap;gap:8px;padding:5px 10px}
+  .statuspill{font-size:12px;padding:3px 9px;white-space:nowrap}
+  .sessionstrip{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .hero{padding-top:22px}
   h1{font-size:34px;white-space:normal}
   h1 span{display:block}

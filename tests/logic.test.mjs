@@ -206,10 +206,10 @@ eq(proofMode(recordProof(emptyProofCounts(), "spoken", false)), "demo");
 eq(targetTitleLine({ title: "Move for 10 minutes", minutes: 10 }, "min"), "Move for 10 minutes");
 eq(targetTitleLine({ title: "Save a small amount today", minutes: 2 }, "min"), "Save a small amount today · 2 min");
 
-// QA Day 4: secondary tagline follows the bilingual pair, not Hindi
-eq(uiText("bn", "heroHindi"), "One small promise. Even on hard days.");
-eq(uiText("te", "heroHindi"), "One small promise. Even on hard days.");
-eq(uiText("ta", "heroHindi"), "One small promise. Even on hard days.");
+// Tester 29 Dec: brand tagline is Hindi in every language, no English subtitle left
+eq(uiText("bn", "heroHindi"), UI_STRINGS.en.heroHindi);
+eq(uiText("te", "heroHindi"), UI_STRINGS.en.heroHindi);
+eq(uiText("ta", "heroHindi"), UI_STRINGS.en.heroHindi);
 eq(uiText("en", "heroHindi"), "रोज़ एक छोटा वादा। मुश्किल दिन में भी।");
 match(uiText("hi", "quickMissedText"), /समय नहीं मिला/);
 match(uiText("te", "checkinSaving"), /చెక్-ఇన్/);
@@ -269,5 +269,36 @@ match(logicSource, /LIVE_URL = "https:\/\/sankalp-saathi-cunong\.vercel\.app\/"/
 const i18nSource = readFileSync(new URL("../i18n.js", import.meta.url), "utf8");
 eq((i18nSource.match(/downloadCard:/g) || []).length, 6);
 eq((i18nSource.match(/cardDownloaded:/g) || []).length, 6);
+
+// Tester fixes 29 Dec: voice timeout/retry, language-switch state,
+// complete dynamic i18n, sequential numbering, contextual record labels,
+// timer pause/reset, slim mobile status bar, working labels.
+match(appSource, /postSarvam\(\{ action: "tts"[^}]*\}, 20000\)/);
+match(appSource, /voiceFailedRetry/);
+eq(appSource.includes('t("voiceNeedsLive")'), false);
+eq(appSource.includes('$("excusePlan").classList.add("hidden");\n      lastExcuse = ""'), false);
+match(appSource, /renderProgress\(\);\n  if \(!\$\("recovery"\)/);
+for (const key of ["voiceFailedRetry","recordResolution","recordExcuseLabel","recordCheckinLabel","timerPause","timerResume","timerReset","excuseWorking"]) {
+  eq((i18nSource.match(new RegExp(key + ":", "g")) || []).length, 6);
+}
+for (const code of ["en","hi","bn","mr","te","ta"]) {
+  match(UI_STRINGS[code].excuseTitle, /^2\. /);
+  match(UI_STRINGS[code].todayTitle, /^3\. /);
+  match(UI_STRINGS[code].weekTitle, /^4\. /);
+  eq(UI_STRINGS[code].heroHindi, UI_STRINGS.en.heroHindi);
+}
+match(indexSource, /id="recordBtn"[^>]*data-i18n="recordResolution"/);
+match(indexSource, /id="recordExcuse"[^>]*data-i18n="recordExcuseLabel"/);
+match(indexSource, /id="recordCheckin"[^>]*data-i18n="recordCheckinLabel"/);
+match(indexSource, /id="pauseExcuseTimer"/);
+match(indexSource, /id="resetExcuseTimer"/);
+match(indexSource, /id="pauseRecoveryTimer"/);
+match(indexSource, /id="resetRecoveryTimer"/);
+match(appSource, /timer\.pauseToggle/);
+match(appSource, /timer\.reset/);
+match(appSource, /excuseWorking/);
+const cssSource = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+match(cssSource, /\.statusbar\{justify-content:flex-start;flex-wrap:nowrap/);
+match(indexSource, /20261229-6/);
 
 console.log(`ALL TESTS PASS (${n} assertions)`);

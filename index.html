@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title data-i18n="pageTitle">Sankalp Saathi: one small promise a day</title>
-<link rel="stylesheet" href="styles.css?v=20261229-5"></head>
+<link rel="stylesheet" href="styles.css?v=20261229-6"></head>
 <body>
 <div class="statusbar" aria-label="Sarvam live or demo status">
   <p class="statuspill demo" id="modeBadge" aria-live="polite">● Demo mode, sample replies</p>
@@ -28,7 +28,7 @@
     <select id="lang"></select>
   </label>
   <div class="row voice-row">
-    <button id="recordBtn" class="record" type="button" data-i18n="recordSaaras">● Record with Saaras</button>
+    <button id="recordBtn" class="record" type="button" data-i18n="recordResolution">● Record with Saaras</button>
   </div>
   <label class="type-label" for="resolution" data-i18n="orType">Or type it here</label>
   <textarea id="resolution" rows="2" data-i18n-placeholder="resolutionPlaceholder" placeholder="I want to walk every morning"></textarea>
@@ -53,7 +53,7 @@
   <div class="hidden" id="excusePanel">
     <label for="excuseText" data-i18n="excuseLabel">What is stopping you?</label>
     <div class="row voice-row">
-      <button id="recordExcuse" class="record" type="button" data-i18n="recordSaaras">● Record with Saaras</button>
+      <button id="recordExcuse" class="record" type="button" data-i18n="recordExcuseLabel">● Record with Saaras</button>
     </div>
     <label class="type-label" for="excuseText" data-i18n="orType">Or type it here</label>
     <textarea id="excuseText" rows="2" data-i18n-placeholder="excusePlaceholder" placeholder="I am too tired to start today"></textarea>
@@ -69,6 +69,8 @@
       <div class="row">
         <button id="startExcuseTimer" class="primary" type="button" data-i18n="excuseStart">Start the 2 minutes</button>
         <button id="doneExcuse" type="button" data-i18n="excuseDone">I did the 2 minutes</button>
+        <button id="pauseExcuseTimer" type="button" data-i18n="timerPause">Pause</button>
+        <button id="resetExcuseTimer" type="button" data-i18n="timerReset">Reset</button>
         <button id="speakExcuse" type="button" data-i18n="excuseHear">Hear the first step</button>
       </div>
       <p class="hint" id="excuseVoiceHint" aria-live="polite"></p>
@@ -83,7 +85,7 @@
   <p class="streak" id="streakLine" aria-live="polite"></p>
   <h3 data-i18n="checkinTitle">Evening check-in</h3>
   <div class="row voice-row">
-    <button id="recordCheckin" class="record" type="button" data-i18n="recordSaaras">● Record with Saaras</button>
+    <button id="recordCheckin" class="record" type="button" data-i18n="recordCheckinLabel">● Record with Saaras</button>
   </div>
   <label class="type-label" for="checkin" data-i18n="orType">Or type it here</label>
   <textarea id="checkin" rows="2" data-i18n-placeholder="checkinPlaceholder" placeholder="Done, I walked for 10 minutes"></textarea>
@@ -105,6 +107,8 @@
     <div class="row">
       <button id="startRecovery" class="primary" type="button" data-i18n="startRecovery">Start my 2-minute restart</button>
       <button id="doneRecovery" type="button" data-i18n="doneRecovery">I did the 2 minutes</button>
+      <button id="pauseRecoveryTimer" type="button" data-i18n="timerPause">Pause</button>
+      <button id="resetRecoveryTimer" type="button" data-i18n="timerReset">Reset</button>
     </div>
     <p class="hint" data-i18n="recoveryHint">No punishment. Your kept days stay kept. Finishing this turns today into a recovery day.</p>
   </div>
@@ -168,5 +172,5 @@
 </section>
 </main>
 <footer data-i18n="footer">Built for the Sarvam Year-End Hackathon, Dec 25-30, 2026. Your entries stay in this browser.</footer>
-<script type="module" src="app.js?v=20261229-5"></script>
+<script type="module" src="app.js?v=20261229-6"></script>
 </body></html>

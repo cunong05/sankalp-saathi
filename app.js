@@ -2,8 +2,8 @@ import {
   onboardingPlan, judgeCheckin, replyFor, recoveryPlan, progressCard,
   streakSummary, excusePlan, emptyProofCounts, recordProof, makeDailyTarget,
   upsertHistory, nextProofChips, proofMode, targetTitleLine, LIVE_URL
-} from "./logic.js?v=20261229-5";
-import { UI_STRINGS, activeUiLanguages, normalizeUiLanguage, uiText } from "./i18n.js?v=20261229-5";
+} from "./logic.js?v=20261229-6";
+import { UI_STRINGS, activeUiLanguages, normalizeUiLanguage, uiText } from "./i18n.js?v=20261229-6";
 
 const $ = id => document.getElementById(id);
 const state = JSON.parse(localStorage.getItem("sankalp") || '{"history":[]}');
@@ -14,8 +14,6 @@ const urlLang = new URLSearchParams(location.search).get("lang");
 let lang = normalizeUiLanguage(urlLang || localStorage.getItem("sankalp-lang") || state.lang || "en");
 let proofCounts = emptyProofCounts();
 let proofChips = [{ key: "proofDemo", live: false }];
-let recoveryTimerId = null;
-let excuseTimerId = null;
 let lastExcuse = "";
 let lastExcuseLive = false;
 let lastReply = null; // { status, live } so language switches can re-render or clear it
@@ -65,12 +63,18 @@ function demoProof(key = "proofDemo") {
   renderProof();
 }
 
-async function postSarvam(body) {
-  const response = await fetch("/api/sarvam", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body)
-  });
+async function postSarvam(body, timeoutMs = 30000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let response;
+  try {
+    response = await fetch("/api/sarvam", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+      signal: controller.signal
+    });
+  } finally { clearTimeout(timer); }
   if (!response.ok) throw new Error("live unavailable");
   return response.json();
 }
@@ -204,28 +208,24 @@ function applyLanguage(nextLang) {
   // clears, and a quick-template check-in clears with it.
   if (lastReply && !lastReply.live) {
     $("reply").textContent = replyFor(lastReply.status, lang);
-  } else if (lastReply) {
-    $("reply").textContent = "";
-    $("speakReply").classList.add("hidden");
-    lastReply = null;
   }
+  // A live reply stays visible across a language switch: wiping the
+  // generated step, timer and hear button was a tester-reported loss.
   if (isQuickTemplate($("checkin").value)) $("checkin").value = "";
   $("replyVoiceHint").textContent = "";
   $("copyFeedback").textContent = "";
-  if (target) {
-    showTarget();
-    renderProgress();
-    if (!$("recovery").classList.contains("hidden")) showRecovery();
+  if (target) showTarget();
+  renderProgress();
+  if (!$("recovery").classList.contains("hidden")) {
+    const plan = recoveryPlan(target, lang);
+    $("recoveryTitle").textContent = plan.title;
+    $("recoveryDetail").textContent = plan.detail;
   }
   if (lastExcuse && !$("excusePlan").classList.contains("hidden")) {
     if (!lastExcuseLive) {
       $("excuseReply").textContent = excusePlan(lastExcuse, target, lang).reply;
-    } else {
-      $("excuseReply").textContent = "";
-      $("excusePlan").classList.add("hidden");
-      lastExcuse = "";
-      lastExcuseLive = false;
     }
+    // Live step, its timer and hear button survive the switch as-is.
   }
 }
 
@@ -285,29 +285,59 @@ document.querySelectorAll(".quick").forEach(button => button.onclick = () => {
 $("submitCheckin").onclick = () => recordCheckin(judgeCheckin($("checkin").value), $("checkin").value);
 $("simulateMissed").onclick = () => recordCheckin("missed", "Simulated missed day (demo)");
 
-function startCountdown(timerId, displayId, startButtonId, doneButtonId, doneTextKey) {
-  let left = 120;
-  $(startButtonId).disabled = true;
-  $(doneButtonId).disabled = false;
-  const tick = () => {
-    $(displayId).textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
-    if (left <= 0) {
-      clearInterval(timerId);
-      $(displayId).textContent = t(doneTextKey);
-      return;
-    }
-    left--;
+// 2-minute timers with pause/resume and reset (tester asked for both).
+function makeTimer(displayId, startId, pauseId, resetId, doneKey) {
+  const timer = { id: null, left: 120, running: false };
+  const draw = () => {
+    $(displayId).textContent = Math.floor(timer.left / 60) + ":" + String(timer.left % 60).padStart(2, "0");
   };
-  tick();
-  return setInterval(tick, 1000);
+  const stop = () => { clearInterval(timer.id); timer.id = null; timer.running = false; };
+  timer.start = () => {
+    if (timer.running) return;
+    if (timer.left <= 0) timer.left = 120;
+    timer.running = true;
+    $(startId).disabled = true;
+    $(pauseId).textContent = t("timerPause");
+    draw();
+    timer.id = setInterval(() => {
+      timer.left--;
+      if (timer.left <= 0) {
+        stop();
+        timer.left = 0;
+        $(displayId).textContent = t(doneKey);
+        $(startId).disabled = false;
+        return;
+      }
+      draw();
+    }, 1000);
+  };
+  timer.pauseToggle = () => {
+    if (timer.running) {
+      stop();
+      $(pauseId).textContent = t("timerResume");
+      $(startId).disabled = false;
+    } else if (timer.left > 0 && timer.left < 120) {
+      timer.start();
+    }
+  };
+  timer.reset = () => {
+    stop();
+    timer.left = 120;
+    draw();
+    $(startId).disabled = false;
+    $(pauseId).textContent = t("timerPause");
+  };
+  timer.stop = stop;
+  $(startId).onclick = timer.start;
+  $(pauseId).onclick = timer.pauseToggle;
+  $(resetId).onclick = timer.reset;
+  return timer;
 }
-
-$("startRecovery").onclick = () => {
-  recoveryTimerId = startCountdown(recoveryTimerId, "recoveryTimer", "startRecovery", "doneRecovery", "timerDone");
-};
+const recoveryTimer = makeTimer("recoveryTimer", "startRecovery", "pauseRecoveryTimer", "resetRecoveryTimer", "timerDone");
+const excuseTimer = makeTimer("excuseTimer", "startExcuseTimer", "pauseExcuseTimer", "resetExcuseTimer", "excuseTimerDone");
 
 $("doneRecovery").onclick = () => {
-  clearInterval(recoveryTimerId);
+  recoveryTimer.stop();
   $("doneRecovery").disabled = true;
   state.history = upsertHistory(state.history, { date: today(), status: "recovery", text: "2-minute restart done" });
   save();
@@ -332,6 +362,7 @@ $("makeExcuseStep").onclick = async () => {
     return;
   }
   $("makeExcuseStep").disabled = true;
+  $("makeExcuseStep").textContent = t("excuseWorking");
   try {
     const result = await liveExcuseReply(excuse);
     lastExcuse = excuse;
@@ -346,15 +377,12 @@ $("makeExcuseStep").onclick = async () => {
     $("excusePlan").scrollIntoView({ behavior: "smooth", block: "nearest" });
   } finally {
     $("makeExcuseStep").disabled = false;
+    $("makeExcuseStep").textContent = t("excuseMake");
   }
 };
 
-$("startExcuseTimer").onclick = () => {
-  excuseTimerId = startCountdown(excuseTimerId, "excuseTimer", "startExcuseTimer", "doneExcuse", "excuseTimerDone");
-};
-
 $("doneExcuse").onclick = () => {
-  clearInterval(excuseTimerId);
+  excuseTimer.stop();
   $("doneExcuse").disabled = true;
   state.history = upsertHistory(state.history, {
     date: today(),
@@ -380,7 +408,7 @@ async function speakText(text, hintId, button) {
   $(hintId).textContent = t("voicePreparing");
   let played = false;
   try {
-    const json = await postSarvam({ action: "tts", lang, text });
+    const json = await postSarvam({ action: "tts", lang, text: text.trim().slice(0, 400) }, 20000);
     if (!json.audio_base64) throw new Error("empty audio");
     if (currentAudio) { currentAudio.pause(); currentAudio = null; }
     const audio = new Audio("data:" + (json.mime || "audio/mpeg") + ";base64," + json.audio_base64);
@@ -398,8 +426,9 @@ async function speakText(text, hintId, button) {
     liveProof("spoken", "proofSpoken");
   } catch {
     if (currentAudio) { currentAudio.pause(); currentAudio = null; }
-    $(hintId).textContent = t("voiceNeedsLive");
-    demoProof();
+    $(hintId).textContent = t("voiceFailedRetry");
+    // No demoProof here: a failed live TTS call is an error with a
+    // retry, not a demo sample, and must not contradict the live pill.
   } finally {
     if (played) currentAudio = null;
     speakInFlight = false;
@@ -549,7 +578,7 @@ async function recordTo(targetId, button, hintId) {
     recorder.onstop = async () => {
       if (countdown) clearInterval(countdown);
       stream.getTracks().forEach(track => track.stop());
-      button.textContent = t("recordSaaras");
+      button.textContent = t(button.dataset.i18n || "recordSaaras");
       button.onclick = () => recordTo(targetId, button, hintId);
       const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
       $(hintId).textContent = t("transcribing");
