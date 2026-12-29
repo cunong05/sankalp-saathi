@@ -1,4 +1,5 @@
 import assert from "node:assert";
+import { readFileSync } from "node:fs";
 import {
   makeDailyTarget, onboardingPlan, judgeCheckin, replyFor, recoveryPlan,
   streakSummary, progressCard, excusePlan, emptyProofCounts, recordProof,
@@ -212,5 +213,18 @@ eq(uiText("en", "heroHindi"), "रोज़ एक छोटा वादा। 
 match(uiText("hi", "quickMissedText"), /समय नहीं मिला/);
 match(uiText("te", "checkinSaving"), /చెక్-ఇన్/);
 match(uiText("ta", "quickKeptText"), /செக்-இன்/);
+
+// Hear-button double-tap guard: status text exists in all six languages,
+// and app.js locks playback so repeat taps cannot spam TTS or audio.
+for (const code of ["en", "hi", "bn", "mr", "te", "ta"]) {
+  eq(typeof uiText(code, "voicePreparing"), "string");
+  eq(uiText(code, "voicePreparing") === "voicePreparing", false);
+  eq(uiText(code, "voiceSpeaking").includes("🔊"), true);
+}
+const appSource = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+match(appSource, /if \(speakInFlight \|\| !text\.trim\(\)\) return;/);
+match(appSource, /hearButtons\.forEach\(b => \{ b\.disabled = true; \}\);/);
+match(appSource, /audio\.onended = resolve;/);
+match(appSource, /speakInFlight = false;/);
 
 console.log(`ALL TESTS PASS (${n} assertions)`);

@@ -2,8 +2,8 @@ import {
   onboardingPlan, judgeCheckin, replyFor, recoveryPlan, progressCard,
   streakSummary, excusePlan, emptyProofCounts, recordProof, makeDailyTarget,
   upsertHistory, nextProofChips, proofMode, targetTitleLine
-} from "./logic.js?v=20261228-2";
-import { UI_STRINGS, activeUiLanguages, normalizeUiLanguage, uiText } from "./i18n.js?v=20261228-2";
+} from "./logic.js?v=20261229-1";
+import { UI_STRINGS, activeUiLanguages, normalizeUiLanguage, uiText } from "./i18n.js?v=20261229-1";
 
 const $ = id => document.getElementById(id);
 const state = JSON.parse(localStorage.getItem("sankalp") || '{"history":[]}');
@@ -20,6 +20,8 @@ let lastExcuse = "";
 let lastExcuseLive = false;
 let lastReply = null; // { status, live } so language switches can re-render or clear it
 let checkinInFlight = false;
+let speakInFlight = false;
+let currentAudio = null;
 
 const save = () => {
   state.lang = lang;
@@ -366,22 +368,50 @@ $("doneExcuse").onclick = () => {
   $("step3").classList.remove("hidden");
 };
 
-async function speakText(text, hintId) {
-  if (!text.trim()) return;
+// One voice playback at a time: the TTS request has visible delay, so an
+// unguarded button invites double taps, duplicate requests, and doubled
+// audio. Both hear buttons lock from the first tap until playback ends.
+async function speakText(text, hintId, button) {
+  if (speakInFlight || !text.trim()) return;
+  speakInFlight = true;
+  const hearButtons = [$("speakReply"), $("speakExcuse")];
+  hearButtons.forEach(b => { b.disabled = true; });
+  button.textContent = t("voicePreparing");
+  $(hintId).textContent = t("voicePreparing");
+  let played = false;
   try {
     const json = await postSarvam({ action: "tts", lang, text });
     if (!json.audio_base64) throw new Error("empty audio");
-    await new Audio("data:" + (json.mime || "audio/mpeg") + ";base64," + json.audio_base64).play();
+    if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+    const audio = new Audio("data:" + (json.mime || "audio/mpeg") + ";base64," + json.audio_base64);
+    currentAudio = audio;
+    const finished = new Promise((resolve, reject) => {
+      audio.onended = resolve;
+      audio.onerror = reject;
+    });
+    await audio.play();
+    button.textContent = t("voiceSpeaking");
+    $(hintId).textContent = t("voiceSpeaking");
+    await finished;
+    played = true;
     $(hintId).textContent = "";
     liveProof("spoken", "proofSpoken");
   } catch {
+    if (currentAudio) { currentAudio.pause(); currentAudio = null; }
     $(hintId).textContent = t("voiceNeedsLive");
     demoProof();
+  } finally {
+    if (played) currentAudio = null;
+    speakInFlight = false;
+    hearButtons.forEach(b => {
+      b.disabled = false;
+      b.textContent = t(b.dataset.i18n);
+    });
   }
 }
 
-$("speakReply").onclick = () => speakText($("reply").textContent, "replyVoiceHint");
-$("speakExcuse").onclick = () => speakText($("excuseReply").textContent, "excuseVoiceHint");
+$("speakReply").onclick = () => speakText($("reply").textContent, "replyVoiceHint", $("speakReply"));
+$("speakExcuse").onclick = () => speakText($("excuseReply").textContent, "excuseVoiceHint", $("speakExcuse"));
 
 async function copyShareText() {
   const text = progressCard(state, lang).shareText;
