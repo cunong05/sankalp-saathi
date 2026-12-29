@@ -29,7 +29,7 @@ export default async function handler(req, res) {
   try {
     const resp = await fetch("https://formsubmit.co/ajax/" + encodeURIComponent(dest), {
       method: "POST",
-      headers: { "content-type": "application/json", accept: "application/json", origin: "https://sankalp-saathi-cunong.vercel.app", referer: "https://sankalp-saathi-cunong.vercel.app/" },
+      headers: { "content-type": "application/json", accept: "application/json", origin: "https://sankalp-saathi-cunong.vercel.app", referer: "https://sankalp-saathi-cunong.vercel.app/", "user-agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36" },
       body: JSON.stringify({
         _subject: `Sankalp Saathi feedback: ${r ? r + "/5" : "no rating"}`,
         rating: r ? r + "/5" : "-",
