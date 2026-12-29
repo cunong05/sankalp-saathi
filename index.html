@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title data-i18n="pageTitle">Sankalp Saathi: one small promise a day</title>
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=20261229-9">
-<link rel="stylesheet" href="styles.css?v=20261229-9"></head>
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=20261229-10">
+<link rel="stylesheet" href="styles.css?v=20261229-10"></head>
 <body>
 <noscript><p style="padding:16px;font-weight:700">Sankalp Saathi needs JavaScript for voice and check-ins. Please enable JavaScript, then reload.</p></noscript>
 <div class="statusbar" aria-label="Sarvam live or demo status">
@@ -78,7 +78,6 @@
         <button id="pauseExcuseTimer" type="button" data-i18n="timerPause">Pause</button>
         <button id="resetExcuseTimer" type="button" data-i18n="timerReset">Reset</button>
       </div>
-      <p class="hint" id="excuseVoiceHint" aria-live="polite"></p>
       <audio id="excuseAudio" class="voiceplayer hidden" controls preload="auto"></audio>
     </div>
   </div>
@@ -104,7 +103,6 @@
   <p class="hint" id="checkinHint" aria-live="polite"></p>
   <p class="reply" id="reply" aria-live="polite"></p>
   <button id="speakReply" class="hidden" type="button" data-i18n="hearReply">Hear Saathi reply</button>
-  <p class="hint" id="replyVoiceHint" aria-live="polite"></p>
   <audio id="replyAudio" class="voiceplayer hidden" controls preload="auto"></audio>
 
   <div class="recovery hidden" id="recovery">
@@ -192,5 +190,5 @@ setTimeout(function () {
   }
 }, 9000);
 </script>
-<script type="module" src="app.js?v=20261229-9"></script>
+<script type="module" src="app.js?v=20261229-10"></script>
 </body></html>

@@ -2,8 +2,8 @@ import {
   onboardingPlan, judgeCheckin, replyFor, recoveryPlan, progressCard,
   streakSummary, excusePlan, emptyProofCounts, recordProof, makeDailyTarget,
   upsertHistory, nextProofChips, proofMode, liveStatus, isMp3Bytes, targetTitleLine, LIVE_URL
-} from "./logic.js?v=20261229-9";
-import { UI_STRINGS, activeUiLanguages, normalizeUiLanguage, uiText } from "./i18n.js?v=20261229-9";
+} from "./logic.js?v=20261229-10";
+import { UI_STRINGS, activeUiLanguages, normalizeUiLanguage, uiText } from "./i18n.js?v=20261229-10";
 
 const $ = id => document.getElementById(id);
 const readStored = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -191,7 +191,7 @@ async function recordCheckin(status, text) {
     const result = await liveReply(status, text);
     lastReply = { status, live: result.live };
     $("reply").textContent = result.text;
-    $("replyVoiceHint").textContent = "";
+    $("speakReply").textContent = t("hearReply");
     if (status === "missed") showRecovery();
     else $("recovery").classList.add("hidden");
     $("speakReply").classList.remove("hidden");
@@ -238,7 +238,6 @@ function applyLanguage(nextLang) {
   // A live reply stays visible across a language switch: wiping the
   // generated step, timer and hear button was a tester-reported loss.
   if (isQuickTemplate($("checkin").value)) $("checkin").value = "";
-  $("replyVoiceHint").textContent = "";
   $("copyFeedback").textContent = "";
   if (target) showTarget();
   renderProgress();
@@ -405,7 +404,7 @@ $("makeExcuseStep").onclick = async () => {
     $("excuseTimer").textContent = "2:00";
     $("startExcuseTimer").disabled = false;
     $("doneExcuse").disabled = false;
-    $("excuseVoiceHint").textContent = "";
+    $("speakExcuse").textContent = t("excuseHear");
     $("excuseHint").textContent = t("excuseHint");
     $("excusePlan").classList.remove("hidden");
     // The 2-minute step is the centerpiece: highlight it, bring it to
@@ -459,13 +458,12 @@ function clearAudioPlayer(audio, state) {
   delete audio.dataset.duration;
 }
 
-async function speakText(text, hintId, button, audioId) {
+async function speakText(text, button, audioId) {
   if (speakInFlight || !text.trim()) return;
   speakInFlight = true;
   const hearButtons = [$("speakReply"), $("speakExcuse")];
   hearButtons.forEach(b => { b.disabled = true; });
   button.textContent = t("voicePreparing");
-  $(hintId).textContent = t("voicePreparing");
   const audio = $(audioId);
   if (currentAudio && currentAudio !== audio) {
     try { currentAudio.pause(); } catch { /* already stopped */ }
@@ -479,6 +477,9 @@ async function speakText(text, hintId, button, audioId) {
   } catch { /* visible controls below are the fallback */ }
   let voiceReady = false;
   let spokenCounted = false;
+  // Terminal status (tap-play ready, failure) stays on the button
+  // label after re-enabling; there is no status line under the button.
+  let buttonStatus = null;
   try {
     const json = await postSarvam({ action: "tts", lang, text: text.trim().slice(0, 400) }, 20000);
     if (!json.audio_base64) throw new Error("empty audio");
@@ -527,23 +528,21 @@ async function speakText(text, hintId, button, audioId) {
           playError.name === "AbortError" || playError.message === "play timeout")) {
         try { audio.pause(); audio.currentTime = 0; } catch { /* keep ready player */ }
         audio.dataset.state = "ready";
-        $(hintId).textContent = t("voiceTapPlay");
+        buttonStatus = t("voiceTapPlay");
         audio.focus({ preventScroll: true });
         return;
       }
       throw playError;
     }
     button.textContent = t("voiceSpeaking");
-    $(hintId).textContent = t("voiceSpeaking");
     await Promise.race([
       finished,
       new Promise(resolve => setTimeout(resolve, duration * 1000 + 10000))
     ]);
     audio.dataset.state = "ended";
-    $(hintId).textContent = "";
   } catch {
     if (!voiceReady) clearAudioPlayer(audio, "failed");
-    $(hintId).textContent = t("voiceFailedRetry");
+    buttonStatus = t("voiceFailedRetry");
     // No demoProof here: a failed live TTS call is an error with a
     // retry, not a demo sample, and must not contradict the live pill.
   } finally {
@@ -552,11 +551,12 @@ async function speakText(text, hintId, button, audioId) {
       b.disabled = false;
       b.textContent = t(b.dataset.i18n);
     });
+    if (buttonStatus) button.textContent = buttonStatus;
   }
 }
 
-$("speakReply").onclick = () => speakText($("reply").textContent, "replyVoiceHint", $("speakReply"), "replyAudio");
-$("speakExcuse").onclick = () => speakText($("excuseReply").textContent, "excuseVoiceHint", $("speakExcuse"), "excuseAudio");
+$("speakReply").onclick = () => speakText($("reply").textContent, $("speakReply"), "replyAudio");
+$("speakExcuse").onclick = () => speakText($("excuseReply").textContent, $("speakExcuse"), "excuseAudio");
 
 async function copyShareText() {
   const text = progressCard(state, lang).shareText;

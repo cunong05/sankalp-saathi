@@ -126,3 +126,8 @@ The live deployment runs the serverless proxy in `api/sarvam.js` with `SARVAM_AP
 - The status pill separates Live text from Live voice in all six languages: a live text reply with zero heard and zero spoken no longer implies the voice path worked. Voice counts only after Saaras hears the user or Bulbul audio actually plays.
 - The missing favicon (the one 404 in the tester console) is now served as `favicon.svg` and linked from the page.
 - Tests: 573 assertions in `tests/logic.test.mjs`, all passing.
+
+## Tester round 5 fixes (Dec 29, 2026)
+
+- Voice status now lives only on the hear button label: preparing, speaking, tap-play ready, and failure all show on the button itself, and the duplicate status line under both hear buttons is removed in all six languages. The visible audio player controls stay as the tap-to-play fallback. TTS logic, spoken counter, and the Live text / Live voice label are unchanged.
+- Tests: 588 assertions in `tests/logic.test.mjs`, all passing.

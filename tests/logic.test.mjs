@@ -299,7 +299,7 @@ match(appSource, /timer\.reset/);
 match(appSource, /excuseWorking/);
 const cssSource = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
 match(cssSource, /\.statusbar\{justify-content:flex-start;flex-wrap:nowrap/);
-match(indexSource, /20261229-9/);
+match(indexSource, /20261229-10/);
 
 // Tester round 2 (29 Dec): honest demo/live explanation, six-language
 // onboarding, recording feedback, step centerpiece, silence handling.
@@ -445,5 +445,23 @@ match(apiSource, /isMp3Bytes\(audioBytes\)/);
 match(indexSource, /rel="icon" type="image\/svg\+xml" href="favicon\.svg/);
 const faviconSource = readFileSync(new URL("../favicon.svg", import.meta.url), "utf8");
 match(faviconSource, /<svg/);
+
+// Tester round 5 (29 Dec): voice status lives only on the hear button
+// label. No duplicate status line under either hear button, in any
+// language; the audio player controls stay visible as the fallback.
+eq(indexSource.includes("replyVoiceHint"), false);
+eq(indexSource.includes("excuseVoiceHint"), false);
+eq(appSource.includes("VoiceHint"), false);
+match(appSource, /async function speakText\(text, button, audioId\)/);
+match(appSource, /button\.textContent = t\("voicePreparing"\)/);
+match(appSource, /button\.textContent = t\("voiceSpeaking"\)/);
+match(appSource, /buttonStatus = t\("voiceTapPlay"\)/);
+match(appSource, /buttonStatus = t\("voiceFailedRetry"\)/);
+match(appSource, /if \(buttonStatus\) button\.textContent = buttonStatus;/);
+match(indexSource, /<audio id="replyAudio" class="voiceplayer hidden" controls/);
+match(indexSource, /<audio id="excuseAudio" class="voiceplayer hidden" controls/);
+for (const key of ["voicePreparing", "voiceSpeaking", "voiceTapPlay", "voiceFailedRetry"]) {
+  eq((i18nSource.match(new RegExp(key + ":", "g")) || []).length, 6);
+}
 
 console.log(`ALL TESTS PASS (${n} assertions)`);
