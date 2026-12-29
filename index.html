@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title data-i18n="pageTitle">Sankalp Saathi: one small promise a day</title>
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=20261229-11">
-<link rel="stylesheet" href="styles.css?v=20261229-11"></head>
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=20261229-12">
+<link rel="stylesheet" href="styles.css?v=20261229-12"></head>
 <body>
 <noscript><p style="padding:16px;font-weight:700">Sankalp Saathi needs JavaScript for voice and check-ins. Please enable JavaScript, then reload.</p></noscript>
 <div class="statusbar" aria-label="Sarvam live or demo status">
@@ -184,6 +184,14 @@
   <button id="resetSession" class="reset-session" type="button" data-i18n="resetSession">Reset session</button>
   <p class="hint reset-session-hint" id="resetSessionHint" aria-live="polite"></p>
 </footer>
+<dialog id="resetDialog" class="reset-dialog" aria-labelledby="resetDialogTitle" aria-describedby="resetDialogText">
+  <h2 id="resetDialogTitle" data-i18n="resetSession">Reset session</h2>
+  <p id="resetDialogText" data-i18n="resetSessionConfirm">Delete saved check-ins in this browser and reset session counters? Your promise and language will stay.</p>
+  <div class="reset-dialog-actions">
+    <button id="resetCancel" type="button" data-i18n="resetCancel">Cancel</button>
+    <button id="resetConfirm" class="primary" type="button" data-i18n="resetSession">Reset session</button>
+  </div>
+</dialog>
 <script>
 setTimeout(function () {
   if (!window.__saathiBooted) {
@@ -195,5 +203,5 @@ setTimeout(function () {
   }
 }, 9000);
 </script>
-<script type="module" src="app.js?v=20261229-11"></script>
+<script type="module" src="app.js?v=20261229-12"></script>
 </body></html>

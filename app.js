@@ -2,8 +2,8 @@ import {
   onboardingPlan, judgeCheckin, replyFor, recoveryPlan, progressCard,
   streakSummary, excusePlan, emptyProofCounts, recordProof, makeDailyTarget,
   upsertHistory, nextProofChips, proofMode, liveStatus, isMp3Bytes, targetTitleLine, LIVE_URL
-} from "./logic.js?v=20261229-11";
-import { UI_STRINGS, activeUiLanguages, normalizeUiLanguage, uiText } from "./i18n.js?v=20261229-11";
+} from "./logic.js?v=20261229-12";
+import { UI_STRINGS, activeUiLanguages, normalizeUiLanguage, uiText } from "./i18n.js?v=20261229-12";
 
 const $ = id => document.getElementById(id);
 const readStored = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -854,8 +854,19 @@ $("sendFeedback").onclick = async () => {
   feedbackInFlight = false;
 };
 
+const resetDialog = $("resetDialog");
 $("resetSession").onclick = () => {
-  if (!window.confirm(t("resetSessionConfirm"))) return;
+  if (typeof resetDialog.showModal === "function") {
+    resetDialog.showModal();
+    $("resetCancel").focus();
+  }
+};
+$("resetCancel").onclick = () => resetDialog.close();
+resetDialog.addEventListener("click", (event) => {
+  if (event.target === resetDialog) resetDialog.close();
+});
+$("resetConfirm").onclick = () => {
+  resetDialog.close();
   state.history = [];
   proofCounts = emptyProofCounts();
   proofChips = [{ key: "proofDemo", live: false }];

@@ -299,7 +299,7 @@ match(appSource, /timer\.reset/);
 match(appSource, /excuseWorking/);
 const cssSource = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
 match(cssSource, /\.statusbar\{justify-content:flex-start;flex-wrap:nowrap/);
-match(indexSource, /20261229-11/);
+match(indexSource, /20261229-12/);
 
 // Tester round 2 (29 Dec): honest demo/live explanation, six-language
 // onboarding, recording feedback, step centerpiece, silence handling.
@@ -471,7 +471,7 @@ for (const key of ["voicePreparing", "voiceSpeaking", "voiceTapPlay", "voiceFail
 for (const key of [
   "historyRecentTitle", "historyCheckinLabel", "historyToday", "historyYesterday",
   "historyDoneDetail", "historyPartialDetail", "historyMissedDetail",
-  "historyRecoveryDetail", "resetSession", "resetSessionConfirm", "resetSessionDone"
+  "historyRecoveryDetail", "resetSession", "resetSessionConfirm", "resetSessionDone", "resetCancel"
 ]) {
   eq((i18nSource.match(new RegExp(key + ":", "g")) || []).length, 6);
 }
@@ -504,7 +504,14 @@ match(cssSource, /\.history-item\.missed\{/);
 match(cssSource, /\.history-item\.recovery\{/);
 match(cssSource, /button\.reset-session\{/);
 match(appSource, /\$\("resetSession"\)\.onclick/);
-match(appSource, /window\.confirm\(t\("resetSessionConfirm"\)\)/);
+match(indexSource, /<dialog id="resetDialog"[^>]*aria-labelledby="resetDialogTitle"/);
+match(indexSource, /id="resetCancel"[^>]*data-i18n="resetCancel"/);
+match(indexSource, /id="resetConfirm"[^>]*data-i18n="resetSession"/);
+match(appSource, /resetDialog\.showModal\(\)/);
+match(appSource, /\$\("resetCancel"\)\.onclick/);
+match(appSource, /\$\("resetConfirm"\)\.onclick/);
+eq(appSource.includes("window.confirm"), false);
+match(cssSource, /\.reset-dialog::backdrop\{/);
 match(appSource, /state\.history = \[\];/);
 match(appSource, /proofCounts = emptyProofCounts\(\);/);
 match(appSource, /proofChips = \[\{ key: "proofDemo", live: false \}\];/);
@@ -514,6 +521,6 @@ match(appSource, /clearAudioPlayer\(\$\("replyAudio"\), "reset"\)/);
 match(appSource, /clearAudioPlayer\(\$\("excuseAudio"\), "reset"\)/);
 match(appSource, /resetSessionHint"\).textContent = "";/);
 eq(appSource.includes('localStorage.removeItem("sankalp-lang")'), false);
-match(indexSource, /20261229-11/);
+match(indexSource, /20261229-12/);
 
 console.log(`ALL TESTS PASS (${n} assertions)`);
