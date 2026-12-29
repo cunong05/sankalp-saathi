@@ -338,6 +338,50 @@ export function proofMode(counts) {
   return PROOF_TYPES.some(type => c[type] > 0) ? "live" : "demo";
 }
 
+// Honest live label per path (tester round 4): a live text reply is not
+// a live voice interaction. Voice counts only when Saaras actually heard
+// the user or Bulbul audio actually played; understood/translated are
+// text-path proof and must not imply the voice path already worked.
+export function liveStatus(counts) {
+  const c = { ...emptyProofCounts(), ...(counts || {}) };
+  if (c.heard > 0 || c.spoken > 0) return "voice";
+  if (c.understood > 0 || c.translated > 0) return "text";
+  return "demo";
+}
+
+// Generated replies must follow the selected UI language even when the
+// user typed in English (tester round 4: Hindi UI, English step). The
+// server checks the reply script and translates it when it does not
+// match, instead of trusting the chat model to obey the prompt alone.
+const SCRIPT_RANGES = {
+  hi: /[\u0900-\u097F]/g,
+  mr: /[\u0900-\u097F]/g,
+  bn: /[\u0980-\u09FF]/g,
+  te: /[\u0C00-\u0C7F]/g,
+  ta: /[\u0B80-\u0BFF]/g
+};
+export function replyMatchesLanguage(text, lang = "en") {
+  const value = String(text || "");
+  const letters = value.match(/\p{L}/gu) || [];
+  if (!letters.length) return false;
+  if (lang === "en" || !SCRIPT_RANGES[lang]) {
+    const latin = value.match(/[A-Za-z]/g) || [];
+    return latin.length / letters.length >= 0.6;
+  }
+  const script = value.match(SCRIPT_RANGES[lang]) || [];
+  return script.length >= 10 && script.length / letters.length >= 0.35;
+}
+
+// Bulbul returns MP3. Reject anything else (including the empty WAV
+// placeholder a tester found in the player) before it reaches the
+// audio element, so the visible player only ever holds real voice.
+export function isMp3Bytes(bytes) {
+  if (!bytes || bytes.length < 1024) return false;
+  const id3 = bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33;
+  const frameSync = bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0;
+  return id3 || frameSync;
+}
+
 // Target title line without repeating the duration when the title
 // already carries it ("Move for 10 minutes", not "... · 10 min" again).
 export function targetTitleLine(target, minutesWord) {

@@ -6,6 +6,8 @@
 // - TTS: POST https://api.sarvam.ai/text-to-speech, model bulbul:v3, speaker priya (female, best rated)
 // - STT: POST https://api.sarvam.ai/speech-to-text (multipart), model saaras:v4, mode transcribe
 // Auth header for all: api-subscription-key. No key configured = 503, client uses demo mode.
+import { replyMatchesLanguage, isMp3Bytes } from "../logic.js";
+
 const BASE = "https://api.sarvam.ai";
 const LANG_CODES = { en: "en-IN", hi: "hi-IN", bn: "bn-IN", mr: "mr-IN", te: "te-IN", ta: "ta-IN" };
 const LANG_NAMES = { en: "English", hi: "Hindi in Devanagari script", bn: "Bengali in Bengali script", mr: "Marathi in Devanagari script", te: "Telugu in Telugu script", ta: "Tamil in Tamil script" };
@@ -23,6 +25,24 @@ async function sarvam(key, path, init) {
 const postJson = (key, path, body) =>
   sarvam(key, path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
+// The chat model does not always obey "reply in Hindi" when the user
+// typed English (tester round 4). Verify the script and, on mismatch,
+// run the reply through Mayura into the selected language. If that
+// still does not match, fail the live call so the client shows its
+// localized demo fallback instead of an English "live" reply.
+async function ensureReplyLanguage(key, reply, lang) {
+  if (replyMatchesLanguage(reply, lang)) return reply;
+  const j = await postJson(key, "/translate", {
+    input: reply.slice(0, 1000), source_language_code: "en-IN",
+    target_language_code: langCode(lang),
+    speaker_gender: "Female", model: "mayura:v1", mode: "modern-colloquial"
+  });
+  const translated = String(j.translated_text || "").trim();
+  if (!translated || !replyMatchesLanguage(translated, lang))
+    throw new Error("reply language mismatch");
+  return translated;
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
   const key = process.env.SARVAM_API_KEY;
@@ -32,21 +52,22 @@ export default async function handler(req, res) {
     if (action === "checkin") {
       const prompt = [
         "You are Sankalp Saathi, a kind voice-first resolution companion.",
-        "Reply in " + langName(lang) + ", one or two warm sentences, no punishment for missed days.",
+        "Reply entirely in " + langName(lang) + ", even if the user wrote in another language. One or two warm sentences, no punishment for missed days.",
         "Daily promise: " + (target?.title || "one small step") + ". Check-in status: " + status + ". User said: " + String(text || "").slice(0, 500)
       ].join("\n");
       const j = await postJson(key, "/v2/chat/completions", {
         model: process.env.SARVAM_CHAT_MODEL || "sarvam-105b-conversations",
         messages: [{ role: "user", content: prompt }], max_tokens: 160, temperature: 0.6
       });
-      const reply = j.choices?.[0]?.message?.content?.trim();
-      if (!reply) return res.status(502).json({ error: "empty reply" });
-      return res.status(200).json({ reply });
+      const rawReply = j.choices?.[0]?.message?.content?.trim();
+      if (!rawReply) return res.status(502).json({ error: "empty reply" });
+      const reply = await ensureReplyLanguage(key, rawReply, lang);
+      return res.status(200).json({ reply, lang: lang || "en" });
     }
     if (action === "excuse") {
       const prompt = [
         "You are Sankalp Saathi, a kind voice-first resolution companion.",
-        "Reply in " + langName(lang) + ".",
+        "Reply entirely in " + langName(lang) + ", even if the user wrote in another language. Translate the daily promise title too; do not leave English sentences.",
         "The user is procrastinating. Reflect their exact obstacle back in your own words so they feel heard, then give one concrete 2-minute first step tailored to that obstacle, not a generic motivational line.",
         "No shame, no punishment, no long plan. At most three warm sentences. Never start a sentence with 'Your obstacle is'.",
         "Daily promise: " + (target?.title || "one small step") + ". User excuse: " + String(text || "").slice(0, 500)
@@ -55,9 +76,10 @@ export default async function handler(req, res) {
         model: process.env.SARVAM_CHAT_MODEL || "sarvam-105b-conversations",
         messages: [{ role: "user", content: prompt }], max_tokens: 180, temperature: 0.6
       });
-      const reply = j.choices?.[0]?.message?.content?.trim();
-      if (!reply) return res.status(502).json({ error: "empty reply" });
-      return res.status(200).json({ reply });
+      const rawReply = j.choices?.[0]?.message?.content?.trim();
+      if (!rawReply) return res.status(502).json({ error: "empty reply" });
+      const reply = await ensureReplyLanguage(key, rawReply, lang);
+      return res.status(200).json({ reply, lang: lang || "en" });
     }
     if (action === "translate") {
       const input = String(text || "").slice(0, 1000);
@@ -78,7 +100,9 @@ export default async function handler(req, res) {
         speaker: "priya", output_audio_codec: "mp3"
       });
       if (!j.audios?.[0]) return res.status(502).json({ error: "empty audio" });
-      return res.status(200).json({ audio_base64: j.audios[0], mime: "audio/mpeg" });
+      const audioBytes = Buffer.from(String(j.audios[0]), "base64");
+      if (!isMp3Bytes(audioBytes)) return res.status(502).json({ error: "invalid audio" });
+      return res.status(200).json({ audio_base64: j.audios[0], mime: "audio/mpeg", bytes: audioBytes.length });
     }
     if (action === "stt") {
       const { audio_base64, mime } = req.body || {};

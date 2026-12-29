@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import {
   makeDailyTarget, onboardingPlan, judgeCheckin, replyFor, recoveryPlan,
   streakSummary, progressCard, excusePlan, emptyProofCounts, recordProof,
-  upsertHistory, nextProofChips, proofMode, targetTitleLine
+  upsertHistory, nextProofChips, proofMode, liveStatus, replyMatchesLanguage, isMp3Bytes, targetTitleLine
 } from "../logic.js";
 import { UI_LANGUAGES, UI_STRINGS, activeUiLanguages, normalizeUiLanguage, uiText } from "../i18n.js";
 
@@ -299,7 +299,7 @@ match(appSource, /timer\.reset/);
 match(appSource, /excuseWorking/);
 const cssSource = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
 match(cssSource, /\.statusbar\{justify-content:flex-start;flex-wrap:nowrap/);
-match(indexSource, /20261229-8/);
+match(indexSource, /20261229-9/);
 
 // Tester round 2 (29 Dec): honest demo/live explanation, six-language
 // onboarding, recording feedback, step centerpiece, silence handling.
@@ -326,7 +326,7 @@ match(appSource, /silenceHint/);
 match(appSource, /json\.silence/);
 match(appSource, /spotlight/);
 match(appSource, /block: "center"/);
-match(appSource, /liveNote/);
+match(appSource, /liveTextNote/);
 match(cssSource, /@keyframes recpulse/);
 match(cssSource, /\.excuse-plan\.spotlight/);
 const apiSource = readFileSync(new URL("../api/sarvam.js", import.meta.url), "utf8");
@@ -342,7 +342,7 @@ match(apiSource, /form\.append\("language_code", langCode\(lang\)\)/);
 // tap-gesture unlock and tap-to-play fallback, never a detached Audio().
 match(indexSource, /<audio id="replyAudio" class="voiceplayer hidden" controls/);
 match(indexSource, /<audio id="excuseAudio" class="voiceplayer hidden" controls/);
-match(appSource, /SILENT_WAV/);
+eq(appSource.includes("audio.src = SILENT_WAV"), false);
 match(appSource, /createObjectURL\(new Blob/);
 match(appSource, /NotAllowedError/);
 match(appSource, /voiceTapPlay/);
@@ -393,5 +393,57 @@ match(indexSource, /__saathiBooted/);
 match(indexSource, /<noscript>/);
 const vercelSource = readFileSync(new URL("../vercel.json", import.meta.url), "utf8");
 match(vercelSource, /no-store/);
+
+
+// Tester round 4 (29 Dec): reply language follows the selected UI
+// language, honest text-live vs voice-live label, no empty-WAV player,
+// favicon 404 fixed.
+eq(replyMatchesLanguage("Put your shoes on and stand outside for two minutes.", "hi"), false);
+eq(replyMatchesLanguage("जूते पहनकर दो मिनट बाहर खड़े हो जाइए।", "hi"), true);
+eq(replyMatchesLanguage("জুতা পরে দুই মিনিট বাইরে দাঁড়ান।", "bn"), true);
+eq(replyMatchesLanguage("Put your shoes on and stand outside.", "bn"), false);
+eq(replyMatchesLanguage("बूट घालून दोन मिनिटे बाहेर उभे राहा.", "mr"), true);
+eq(replyMatchesLanguage("బూట్లు వేసుకుని రెండు నిమిషాలు బయట నిలబడండి.", "te"), true);
+eq(replyMatchesLanguage("காலணி அணிந்து இரண்டு நிமிடங்கள் வெளியே நில்லுங்கள்.", "ta"), true);
+eq(replyMatchesLanguage("जूते पहनकर दो मिनट बाहर खड़े हो जाइए।", "en"), false);
+eq(replyMatchesLanguage("Put your shoes on for two minutes.", "en"), true);
+match(apiSource, /ensureReplyLanguage/);
+match(apiSource, /replyMatchesLanguage\(reply, lang\)/);
+match(apiSource, /target_language_code: langCode\(lang\)/);
+match(apiSource, /even if the user wrote in another language/);
+eq(liveStatus(emptyProofCounts()), "demo");
+eq(liveStatus({ heard: 0, understood: 1, spoken: 0, translated: 0 }), "text");
+eq(liveStatus({ heard: 0, understood: 0, spoken: 0, translated: 1 }), "text");
+eq(liveStatus({ heard: 1, understood: 1, spoken: 0, translated: 0 }), "voice");
+eq(liveStatus({ heard: 0, understood: 1, spoken: 1, translated: 0 }), "voice");
+for (const key of ["liveTextPill", "liveVoicePill", "liveTextNote", "liveVoiceNote"]) {
+  eq((i18nSource.match(new RegExp(key + ":", "g")) || []).length, 6);
+}
+for (const code of ["en", "hi", "bn", "mr", "te", "ta"]) {
+  eq(uiText(code, "liveTextPill") === uiText(code, "liveVoicePill"), false);
+  eq(uiText(code, "liveTextNote") === "liveTextNote", false);
+}
+match(appSource, /liveStatus\(proofCounts\)/);
+match(appSource, /liveTextPill/);
+match(appSource, /liveVoicePill/);
+eq(isMp3Bytes(new Uint8Array(2048).fill(0)), false);
+const mp3Frame = new Uint8Array(2048); mp3Frame[0] = 0xff; mp3Frame[1] = 0xf3;
+eq(isMp3Bytes(mp3Frame), true);
+const id3 = new Uint8Array(2048); id3.set([0x49, 0x44, 0x33]);
+eq(isMp3Bytes(id3), true);
+const wav = new Uint8Array(2048); wav.set([0x52, 0x49, 0x46, 0x46]);
+eq(isMp3Bytes(wav), false);
+eq(isMp3Bytes(new Uint8Array([0xff, 0xf3])), false);
+match(appSource, /isMp3Bytes\(bytes\)/);
+match(appSource, /clearAudioPlayer\(audio, "preparing"\)/);
+match(appSource, /audio\.onloadedmetadata/);
+match(appSource, /duration <= 0/);
+match(appSource, /audio\.dataset\.duration = duration\.toFixed\(2\)/);
+match(appSource, /audio\.onplaying/);
+match(appSource, /play timeout/);
+match(apiSource, /isMp3Bytes\(audioBytes\)/);
+match(indexSource, /rel="icon" type="image\/svg\+xml" href="favicon\.svg/);
+const faviconSource = readFileSync(new URL("../favicon.svg", import.meta.url), "utf8");
+match(faviconSource, /<svg/);
 
 console.log(`ALL TESTS PASS (${n} assertions)`);

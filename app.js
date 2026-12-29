@@ -1,9 +1,9 @@
 import {
   onboardingPlan, judgeCheckin, replyFor, recoveryPlan, progressCard,
   streakSummary, excusePlan, emptyProofCounts, recordProof, makeDailyTarget,
-  upsertHistory, nextProofChips, proofMode, targetTitleLine, LIVE_URL
-} from "./logic.js?v=20261229-8";
-import { UI_STRINGS, activeUiLanguages, normalizeUiLanguage, uiText } from "./i18n.js?v=20261229-8";
+  upsertHistory, nextProofChips, proofMode, liveStatus, isMp3Bytes, targetTitleLine, LIVE_URL
+} from "./logic.js?v=20261229-9";
+import { UI_STRINGS, activeUiLanguages, normalizeUiLanguage, uiText } from "./i18n.js?v=20261229-9";
 
 const $ = id => document.getElementById(id);
 const readStored = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -46,13 +46,16 @@ function renderProof() {
 }
 
 function setMode() {
-  const live = proofMode(proofCounts) === "live";
+  // Text-live and voice-live are separate claims (tester round 4): a
+  // live text step with 0 heard / 0 spoken must not read as a working
+  // voice interaction.
+  const status = liveStatus(proofCounts);
   const pill = $("modeBadge");
-  pill.textContent = t(live ? "livePill" : "demoPill");
-  pill.classList.toggle("live", live);
-  pill.classList.toggle("demo", !live);
+  pill.textContent = t(status === "voice" ? "liveVoicePill" : status === "text" ? "liveTextPill" : "demoPill");
+  pill.classList.toggle("live", status !== "demo");
+  pill.classList.toggle("demo", status === "demo");
   const note = $("modeNote");
-  if (note) note.textContent = t(live ? "liveNote" : "demoNote");
+  if (note) note.textContent = t(status === "voice" ? "liveVoiceNote" : status === "text" ? "liveTextNote" : "demoNote");
 }
 
 function liveProof(type, key) {
@@ -435,16 +438,26 @@ $("doneExcuse").onclick = () => {
 };
 
 // One voice playback at a time, through a real <audio> element in the
-// DOM. Tester round 3 found no audio element and no sound in headless
-// sessions: the old code played a detached Audio() from a data URI
-// after a 3-6s TTS fetch, by which time the tap gesture that autoplay
-// policy requires can already have expired, so play() could be refused
-// with nothing visible to press. Now the element is unlocked
-// synchronously inside the tap, the fetched MP3 loads as a blob URL,
-// controls stay visible as a tap-to-play fallback, and status stays
-// honest: preparing, speaking, tap play, or failed with retry.
-const SILENT_WAV = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+// DOM. Tester round 4 found the player holding an empty 0-second WAV
+// while status said preparing: the round-3 unlock wrote a silent WAV
+// into the visible element before the TTS fetch, so any slow or failed
+// fetch left that placeholder as the apparent result. Now the visible
+// element is cleared before fetching and only ever receives a validated
+// MP3 blob whose metadata duration is greater than zero; unlock happens
+// through AudioContext inside the tap, never through the player src.
+// Autoplay refusal, abort, or a hanging play() in headless browsers
+// leaves the ready MP3 in visible controls with a tap-play hint, and
+// spoken proof counts only when playback actually starts.
 let currentAudioUrl = null;
+
+function clearAudioPlayer(audio, state) {
+  try { audio.pause(); } catch { /* already stopped */ }
+  audio.removeAttribute("src");
+  try { audio.load(); } catch { /* no source to reset */ }
+  audio.classList.add("hidden");
+  audio.dataset.state = state;
+  delete audio.dataset.duration;
+}
 
 async function speakText(text, hintId, button, audioId) {
   if (speakInFlight || !text.trim()) return;
@@ -454,26 +467,51 @@ async function speakText(text, hintId, button, audioId) {
   button.textContent = t("voicePreparing");
   $(hintId).textContent = t("voicePreparing");
   const audio = $(audioId);
-  // Unlock inside the tap gesture, before any await.
-  try {
-    if (currentAudio && currentAudio !== audio) currentAudio.pause();
-    audio.src = SILENT_WAV;
-    const unlock = audio.play();
-    if (unlock && unlock.catch) unlock.catch(() => {});
-  } catch { /* controls below are the fallback */ }
+  if (currentAudio && currentAudio !== audio) {
+    try { currentAudio.pause(); } catch { /* already stopped */ }
+  }
   currentAudio = audio;
-  let outcome = "failed";
+  clearAudioPlayer(audio, "preparing");
+  // Unlock audio output synchronously inside the tap gesture.
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx) { const ctx = new Ctx(); if (ctx.resume) ctx.resume(); }
+  } catch { /* visible controls below are the fallback */ }
+  let voiceReady = false;
+  let spokenCounted = false;
   try {
     const json = await postSarvam({ action: "tts", lang, text: text.trim().slice(0, 400) }, 20000);
     if (!json.audio_base64) throw new Error("empty audio");
     const bytes = Uint8Array.from(atob(json.audio_base64), c => c.charCodeAt(0));
+    if (!isMp3Bytes(bytes)) throw new Error("invalid audio");
     if (currentAudioUrl) URL.revokeObjectURL(currentAudioUrl);
     currentAudioUrl = URL.createObjectURL(new Blob([bytes], { type: json.mime || "audio/mpeg" }));
     audio.src = currentAudioUrl;
     audio.classList.remove("hidden");
-    const finished = new Promise((resolve, reject) => {
+    audio.dataset.state = "loading";
+    // Prove the player holds playable voice before claiming ready:
+    // metadata must load with a finite duration greater than zero.
+    const duration = await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("metadata timeout")), 8000);
+      const done = fn => value => { clearTimeout(timer); fn(value); };
+      audio.onloadedmetadata = done(() => resolve(audio.duration));
+      audio.onerror = done(() => reject(new Error("audio error")));
+      try { audio.load(); } catch (e) { clearTimeout(timer); reject(e); }
+    });
+    if (!Number.isFinite(duration) || duration <= 0) throw new Error("empty audio duration");
+    voiceReady = true;
+    audio.dataset.state = "ready";
+    audio.dataset.duration = duration.toFixed(2);
+    // Spoken proof only when playback truly starts, including a later
+    // manual tap on the controls after an autoplay refusal.
+    audio.onplaying = () => {
+      if (spokenCounted) return;
+      spokenCounted = true;
+      audio.dataset.state = "playing";
+      liveProof("spoken", "proofSpoken");
+    };
+    const finished = new Promise(resolve => {
       audio.onended = () => resolve("ended");
-      audio.onerror = () => reject(new Error("audio error"));
     });
     try {
       // play() can hang in headless/no-device browsers; never leave the
@@ -483,11 +521,12 @@ async function speakText(text, hintId, button, audioId) {
         new Promise((_, reject) => setTimeout(() => reject(new Error("play timeout")), 8000))
       ]);
     } catch (playError) {
-      // Autoplay refused or no output device: the voice itself is
-      // ready in the visible player, one tap plays it. Not a failure
-      // of the live call, and not counted as spoken yet.
-      if (playError && playError.name === "NotAllowedError") {
-        outcome = "tapplay";
+      // The voice itself is ready in the visible player; one tap plays
+      // it. Not a failure of the live call, not counted as spoken yet.
+      if (playError && (playError.name === "NotAllowedError" ||
+          playError.name === "AbortError" || playError.message === "play timeout")) {
+        try { audio.pause(); audio.currentTime = 0; } catch { /* keep ready player */ }
+        audio.dataset.state = "ready";
         $(hintId).textContent = t("voiceTapPlay");
         audio.focus({ preventScroll: true });
         return;
@@ -496,10 +535,14 @@ async function speakText(text, hintId, button, audioId) {
     }
     button.textContent = t("voiceSpeaking");
     $(hintId).textContent = t("voiceSpeaking");
-    outcome = await finished;
+    await Promise.race([
+      finished,
+      new Promise(resolve => setTimeout(resolve, duration * 1000 + 10000))
+    ]);
+    audio.dataset.state = "ended";
     $(hintId).textContent = "";
-    liveProof("spoken", "proofSpoken");
   } catch {
+    if (!voiceReady) clearAudioPlayer(audio, "failed");
     $(hintId).textContent = t("voiceFailedRetry");
     // No demoProof here: a failed live TTS call is an error with a
     // retry, not a demo sample, and must not contradict the live pill.

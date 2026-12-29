@@ -118,3 +118,11 @@ The live deployment runs the serverless proxy in `api/sarvam.js` with `SARVAM_AP
 - Section numbering is 1, 2, 3, 4 in the static page and all six languages, identical before and after a promise is made.
 - The week card carries its own six-language switcher and names its two card languages, so all six languages are visible and selectable where the card is. Telugu and Tamil copy still has no native proofread.
 - Tests: 521 assertions in `tests/logic.test.mjs`, all passing.
+
+## Tester round 4 fixes (Dec 29, 2026)
+
+- Generated steps and check-in replies now follow the selected UI language even when the excuse is typed in English: the server verifies the reply script for all six languages and runs a mismatched reply through Mayura into the selected language, instead of trusting the chat prompt alone.
+- The voice player no longer holds an empty silent-WAV placeholder while TTS loads. The player is cleared before fetching and only receives a validated MP3 whose loaded metadata duration is greater than zero; autoplay refusal or a hanging play call leaves the ready MP3 in visible controls with a tap-play hint.
+- The status pill separates Live text from Live voice in all six languages: a live text reply with zero heard and zero spoken no longer implies the voice path worked. Voice counts only after Saaras hears the user or Bulbul audio actually plays.
+- The missing favicon (the one 404 in the tester console) is now served as `favicon.svg` and linked from the page.
+- Tests: 573 assertions in `tests/logic.test.mjs`, all passing.
