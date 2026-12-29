@@ -100,3 +100,12 @@ The live deployment runs the serverless proxy in `api/sarvam.js` with `SARVAM_AP
 - Bottom feedback section: star rating plus text, delivered to the maker's inbox through `/api/feedback` with the destination hidden server-side, local backup in the browser, GitHub issue as a second route.
 - Progress card Share uses the phone share sheet with the live Vercel URL (copy fallback), and Download card image saves a PNG of the bilingual card drawn on canvas. Old github.io link removed everywhere.
 - Tests: 360 assertions in `tests/logic.test.mjs`, all passing.
+
+## Tester round 2 fixes (Dec 29, 2026)
+
+- Demo/live honesty is now explained on the page: samples until the first real Sarvam reply, then the pill switches to Live for the session. It never claims live before a live call succeeds.
+- Onboarding names all six languages (English, हिन्दी, বাংলা, मराठी, తెలుగు, தமிழ்); voice in and voice out follow the selected language.
+- Recording feedback at every stage: microphone permission request, pulsing recording button with elapsed duration against the 30s cap, processing state, clear denial message, and a friendly "I did not hear anything" retry for silence instead of a fabricated transcript.
+- The 2-minute step is the visual centerpiece after a reply: highlighted card, smooth scroll to center, Hear Saathi before Start the 2 minutes.
+- Excuse replies are prompted to reflect the user's exact obstacle and tailor the step, verified live on four tester scenarios.
+- Tests: 440 assertions in `tests/logic.test.mjs`, all passing.

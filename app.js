@@ -2,8 +2,8 @@ import {
   onboardingPlan, judgeCheckin, replyFor, recoveryPlan, progressCard,
   streakSummary, excusePlan, emptyProofCounts, recordProof, makeDailyTarget,
   upsertHistory, nextProofChips, proofMode, targetTitleLine, LIVE_URL
-} from "./logic.js?v=20261229-6";
-import { UI_STRINGS, activeUiLanguages, normalizeUiLanguage, uiText } from "./i18n.js?v=20261229-6";
+} from "./logic.js?v=20261229-7";
+import { UI_STRINGS, activeUiLanguages, normalizeUiLanguage, uiText } from "./i18n.js?v=20261229-7";
 
 const $ = id => document.getElementById(id);
 const state = JSON.parse(localStorage.getItem("sankalp") || '{"history":[]}');
@@ -46,6 +46,8 @@ function setMode() {
   pill.textContent = t(live ? "livePill" : "demoPill");
   pill.classList.toggle("live", live);
   pill.classList.toggle("demo", !live);
+  const note = $("modeNote");
+  if (note) note.textContent = t(live ? "liveNote" : "demoNote");
 }
 
 function liveProof(type, key) {
@@ -374,7 +376,14 @@ $("makeExcuseStep").onclick = async () => {
     $("excuseVoiceHint").textContent = "";
     $("excuseHint").textContent = t("excuseHint");
     $("excusePlan").classList.remove("hidden");
-    $("excusePlan").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    // The 2-minute step is the centerpiece: highlight it, bring it to
+    // the middle of the screen, and land focus on Hear Saathi so the
+    // sequence Record, Understand, Hear, Start needs no hunting.
+    $("excusePlan").classList.remove("spotlight");
+    void $("excusePlan").offsetWidth;
+    $("excusePlan").classList.add("spotlight");
+    $("excusePlan").scrollIntoView({ behavior: "smooth", block: "center" });
+    $("speakExcuse").focus({ preventScroll: true });
   } finally {
     $("makeExcuseStep").disabled = false;
     $("makeExcuseStep").textContent = t("excuseMake");
@@ -563,37 +572,61 @@ $("downloadCard").onclick = async () => {
 
 // One voice path everywhere: record, send to Saaras in live mode, and fall
 // back honestly to typing plus a demo label when live voice is unavailable.
+// Feedback at every stage (tester round 2): permission request, pulsing
+// recording indicator with elapsed duration, processing state, and a
+// friendly silence message instead of a fabricated reply.
 async function recordTo(targetId, button, hintId) {
   if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
     $(hintId).textContent = t("recordingUnavailable");
     demoProof();
     return;
   }
+  const restoreButton = () => {
+    button.disabled = false;
+    button.classList.remove("recording", "processing");
+    button.textContent = t(button.dataset.i18n || "recordSaaras");
+    button.onclick = () => recordTo(targetId, button, hintId);
+  };
   try {
+    $(hintId).textContent = t("micRequesting");
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     const recorder = new MediaRecorder(stream);
     const chunks = [];
     recorder.ondataavailable = event => { if (event.data?.size) chunks.push(event.data); };
-    let countdown = null;
+    let ticker = null;
+    const startedAt = Date.now();
     recorder.onstop = async () => {
-      if (countdown) clearInterval(countdown);
+      if (ticker) clearInterval(ticker);
       stream.getTracks().forEach(track => track.stop());
-      button.textContent = t(button.dataset.i18n || "recordSaaras");
-      button.onclick = () => recordTo(targetId, button, hintId);
+      button.classList.remove("recording");
+      button.classList.add("processing");
+      button.disabled = true;
+      button.textContent = t("transcribing");
       const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+      const seconds = (Date.now() - startedAt) / 1000;
+      // Silence or a tap too short to hold speech: say so kindly and
+      // never invent a transcript or downgrade a live session.
+      if (!blob.size || seconds < 0.8) {
+        $(hintId).textContent = t("silenceHint");
+        restoreButton();
+        return;
+      }
       $(hintId).textContent = t("transcribing");
       const bytes = new Uint8Array(await blob.arrayBuffer());
       let binary = "";
       bytes.forEach(byte => binary += String.fromCharCode(byte));
       try {
-        if (!blob.size) throw new Error("empty recording");
         const json = await postSarvam({
           action: "stt",
           lang,
           mime: blob.type,
           audio_base64: btoa(binary)
         });
-        if (!json.transcript) throw new Error("empty transcript");
+        if (json.silence || !String(json.transcript || "").trim()) {
+          $(hintId).textContent = t("silenceHint");
+          restoreButton();
+          return;
+        }
         $(targetId).value = json.transcript;
         $(hintId).textContent = "";
         liveProof("heard", "proofHeard");
@@ -601,19 +634,18 @@ async function recordTo(targetId, button, hintId) {
         $(hintId).textContent = t("transcriptionDemo");
         demoProof();
       }
+      restoreButton();
     };
     button.textContent = t("stopRecording");
-    // Visible countdown: the 30s auto-stop was invisible, which confused a
-    // first-time tester in the Day 3 stranger test.
-    let secondsLeft = 30;
-    const showCountdown = () => {
-      $(hintId).textContent = `${t("recordingNow")} (${secondsLeft}s)`;
+    button.classList.add("recording");
+    // Elapsed duration ticking up against the 30s cap, so the user can
+    // see the recording is alive and how long they have spoken.
+    const showElapsed = () => {
+      const elapsed = Math.min(30, Math.floor((Date.now() - startedAt) / 1000));
+      $(hintId).textContent = `● ${t("recordingNow")} 0:${String(elapsed).padStart(2, "0")} / 0:30`;
     };
-    showCountdown();
-    countdown = setInterval(() => {
-      secondsLeft -= 1;
-      if (secondsLeft > 0) showCountdown();
-    }, 1000);
+    showElapsed();
+    ticker = setInterval(showElapsed, 250);
     button.onclick = () => { if (recorder.state === "recording") recorder.stop(); };
     recorder.start(250);
     setTimeout(() => {

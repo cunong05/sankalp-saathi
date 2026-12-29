@@ -1,12 +1,13 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title data-i18n="pageTitle">Sankalp Saathi: one small promise a day</title>
-<link rel="stylesheet" href="styles.css?v=20261229-6"></head>
+<link rel="stylesheet" href="styles.css?v=20261229-7"></head>
 <body>
 <div class="statusbar" aria-label="Sarvam live or demo status">
-  <p class="statuspill demo" id="modeBadge" aria-live="polite">● Demo mode, sample replies</p>
+  <p class="statuspill demo" id="modeBadge" aria-live="polite">○ Demo samples until your first live reply</p>
   <p class="sessionstrip" id="sessionStrip" aria-live="polite"></p>
 </div>
+<p class="modenote" id="modeNote" aria-live="polite">Samples for now. Try one step and this switches to Live after your first real Sarvam reply.</p>
 
 <header class="hero">
   <p class="eyebrow" data-i18n="eyebrow">Sarvam Year-End Hackathon · Voice-first</p>
@@ -20,13 +21,14 @@
 <section class="card" id="step1">
   <h2 data-i18n="onboardTitle">1. Your 60-second voice onboarding</h2>
   <ol class="steps" id="onboardSteps">
-    <li><span class="when">0-20s</span><strong data-i18n="stepSayTitle">Say it out loud.</strong> <span data-i18n="stepSayDetail">One sentence, Hindi or English.</span></li>
+    <li><span class="when">0-20s</span><strong data-i18n="stepSayTitle">Say it out loud.</strong> <span data-i18n="stepSayDetail">One sentence in English, हिन्दी, বাংলা, मराठी, తెలుగు or தமிழ்.</span></li>
     <li><span class="when">20-40s</span><strong data-i18n="stepShrinkTitle">We shrink it.</strong> <span data-i18n="stepShrinkDetail">Your big resolution becomes one small daily promise.</span></li>
     <li><span class="when">40-60s</span><strong data-i18n="stepConfirmTitle">Confirm day one.</strong> <span data-i18n="stepConfirmDetail">Today only, 10 minutes or less. Tomorrow, Saathi asks again.</span></li>
   </ol>
   <label><span data-i18n="language">Language</span>
     <select id="lang"></select>
   </label>
+  <p class="hint" data-i18n="languageHint">Six languages supported. Voice in and voice out follow the language you pick here.</p>
   <div class="row voice-row">
     <button id="recordBtn" class="record" type="button" data-i18n="recordResolution">● Record with Saaras</button>
   </div>
@@ -51,6 +53,7 @@
   <button id="openExcuse" class="primary" type="button" data-i18n="excuseButton">I will do it later</button>
 
   <div class="hidden" id="excusePanel">
+    <p class="flowsteps" data-i18n="flowSteps">Record → Understand → Hear Saathi → Start 2 minutes</p>
     <label for="excuseText" data-i18n="excuseLabel">What is stopping you?</label>
     <div class="row voice-row">
       <button id="recordExcuse" class="record" type="button" data-i18n="recordExcuseLabel">● Record with Saaras</button>
@@ -67,11 +70,11 @@
       <p class="reply" id="excuseReply" aria-live="polite"></p>
       <p class="timer" id="excuseTimer" aria-live="polite">2:00</p>
       <div class="row">
+        <button id="speakExcuse" type="button" data-i18n="excuseHear">Hear the first step</button>
         <button id="startExcuseTimer" class="primary" type="button" data-i18n="excuseStart">Start the 2 minutes</button>
         <button id="doneExcuse" type="button" data-i18n="excuseDone">I did the 2 minutes</button>
         <button id="pauseExcuseTimer" type="button" data-i18n="timerPause">Pause</button>
         <button id="resetExcuseTimer" type="button" data-i18n="timerReset">Reset</button>
-        <button id="speakExcuse" type="button" data-i18n="excuseHear">Hear the first step</button>
       </div>
       <p class="hint" id="excuseVoiceHint" aria-live="polite"></p>
     </div>
@@ -172,5 +175,5 @@
 </section>
 </main>
 <footer data-i18n="footer">Built for the Sarvam Year-End Hackathon, Dec 25-30, 2026. Your entries stay in this browser.</footer>
-<script type="module" src="app.js?v=20261229-6"></script>
+<script type="module" src="app.js?v=20261229-7"></script>
 </body></html>

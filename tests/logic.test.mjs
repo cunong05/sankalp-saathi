@@ -71,11 +71,11 @@ eq(normalizeUiLanguage("unknown"), "en");
 for (const code of ["hi", "bn", "mr", "te", "ta"]) {
   deepEq(Object.keys(UI_STRINGS[code]).sort(), Object.keys(UI_STRINGS.en).sort());
 }
-eq(uiText("hi", "demoPill"), "● डेमो मोड, नमूना जवाब");
-eq(uiText("bn", "demoPill"), "● ডেমো মোড, নমুনা উত্তর");
-eq(uiText("mr", "demoPill"), "● डेमो मोड, नमुना उत्तरे");
-eq(uiText("te", "demoPill"), "● డెమో మోడ్, నమూనా సమాధానాలు");
-eq(uiText("ta", "demoPill"), "● டெமோ பயன்முறை, மாதிரி பதில்கள்");
+eq(uiText("hi", "demoPill"), "○ पहला लाइव जवाब आने तक डेमो नमूने");
+eq(uiText("bn", "demoPill"), "○ প্রথম লাইভ উত্তরের আগে ডেমো নমুনা");
+eq(uiText("mr", "demoPill"), "○ पहिल्या लाइव्ह उत्तरापर्यंत डेमो नमुने");
+eq(uiText("te", "demoPill"), "○ మొదటి లైవ్ సమాధానం వరకు డెమో నమూనాలు");
+eq(uiText("ta", "demoPill"), "○ முதல் லைவ் பதில் வரும் வரை டெமோ மாதிரிகள்");
 match(uiText("en", "historyLine", { count: 3 }), /3 check-in/);
 match(uiText("hi", "historyLine", { count: 3 }), /3 चेक-इन/);
 match(uiText("bn", "historyLine", { count: 3 }), /3টি চেক-ইন/);
@@ -299,6 +299,43 @@ match(appSource, /timer\.reset/);
 match(appSource, /excuseWorking/);
 const cssSource = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
 match(cssSource, /\.statusbar\{justify-content:flex-start;flex-wrap:nowrap/);
-match(indexSource, /20261229-6/);
+match(indexSource, /20261229-7/);
+
+// Tester round 2 (29 Dec): honest demo/live explanation, six-language
+// onboarding, recording feedback, step centerpiece, silence handling.
+for (const key of ["languageHint","demoNote","liveNote","micRequesting","silenceHint","flowSteps"]) {
+  eq((i18nSource.match(new RegExp(key + ":", "g")) || []).length, 6);
+}
+for (const code of ["en","hi","bn","mr","te","ta"]) {
+  for (const name of ["English","हिन्दी","বাংলা","मराठी","తెలుగు","தமிழ்"]) {
+    eq(UI_STRINGS[code].stepSayDetail.includes(name), true);
+  }
+  eq(UI_STRINGS[code].demoPill.startsWith("○"), true);
+  eq(UI_STRINGS[code].flowSteps.includes("2"), true);
+}
+eq(activeUiLanguages().length, 6);
+match(indexSource, /id="modeNote"/);
+match(indexSource, /data-i18n="languageHint"/);
+match(indexSource, /data-i18n="flowSteps"/);
+eq(indexSource.indexOf('id="speakExcuse"') < indexSource.indexOf('id="startExcuseTimer"'), true);
+match(appSource, /micRequesting/);
+match(appSource, /classList\.add\("recording"\)/);
+match(appSource, /0:30/);
+match(appSource, /classList\.add\("processing"\)/);
+match(appSource, /silenceHint/);
+match(appSource, /json\.silence/);
+match(appSource, /spotlight/);
+match(appSource, /block: "center"/);
+match(appSource, /liveNote/);
+match(cssSource, /@keyframes recpulse/);
+match(cssSource, /\.excuse-plan\.spotlight/);
+const apiSource = readFileSync(new URL("../api/sarvam.js", import.meta.url), "utf8");
+match(apiSource, /silence: true/);
+match(apiSource, /tailored to that obstacle/);
+for (const code of ["en-IN","hi-IN","bn-IN","mr-IN","te-IN","ta-IN"]) {
+  eq(apiSource.includes(code), true);
+}
+match(apiSource, /language_code: langCode\(lang\)/);
+match(apiSource, /form\.append\("language_code", langCode\(lang\)\)/);
 
 console.log(`ALL TESTS PASS (${n} assertions)`);

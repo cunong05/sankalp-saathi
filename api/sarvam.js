@@ -47,8 +47,8 @@ export default async function handler(req, res) {
       const prompt = [
         "You are Sankalp Saathi, a kind voice-first resolution companion.",
         "Reply in " + langName(lang) + ".",
-        "The user is procrastinating. Name their obstacle with empathy, then give one concrete 2-minute first step that answers that obstacle.",
-        "No shame, no punishment, no long plan. Two or three warm sentences only.",
+        "The user is procrastinating. Reflect their exact obstacle back in your own words so they feel heard, then give one concrete 2-minute first step tailored to that obstacle, not a generic motivational line.",
+        "No shame, no punishment, no long plan. At most three warm sentences. Never start a sentence with 'Your obstacle is'.",
         "Daily promise: " + (target?.title || "one small step") + ". User excuse: " + String(text || "").slice(0, 500)
       ].join("\n");
       const j = await postJson(key, "/v2/chat/completions", {
@@ -97,7 +97,11 @@ export default async function handler(req, res) {
       form.append("mode", "transcribe");
       form.append("language_code", langCode(lang));
       const j = await sarvam(key, "/speech-to-text", { method: "POST", body: form });
-      if (!j.transcript) return res.status(502).json({ error: "empty transcript" });
+      // Silence is a friendly retry, not a server error and never a
+      // fabricated transcript (verified live 2026-12-29: silent audio
+      // returns an empty transcript).
+      if (!String(j.transcript || "").trim())
+        return res.status(200).json({ transcript: "", silence: true });
       return res.status(200).json({ transcript: j.transcript });
     }
     return res.status(400).json({ error: "unknown action" });
