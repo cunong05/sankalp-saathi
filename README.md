@@ -92,3 +92,10 @@ The live deployment runs the serverless proxy in `api/sarvam.js` with `SARVAM_AP
 - The Demo section above now points judges at the live Vercel deployment instead of the older demo-mode hosting note.
 - Honest limits stay on record: native-speaker proofread is still open for the non-English UI copy, and the phone-browser microphone smoke test after the Dec 27 recording fix is still unconfirmed.
 - Tests: 268 assertions in `tests/logic.test.mjs`, all passing.
+
+## Day 5 fixes after phone test (Dec 29, 2026)
+
+- Phone microphone fixed: Android recorder mime `audio/webm;codecs=opus` is cleaned server-side before Saaras STT, verified live on the phone.
+- Hear buttons lock during TTS loading and playback with a speaking status, so double taps no longer double the voice.
+- Bottom feedback section: star rating plus text, delivered to the maker's inbox through `/api/feedback` with the destination hidden server-side, local backup in the browser, GitHub issue as a second route.
+- Tests: 298 assertions in `tests/logic.test.mjs`, all passing.

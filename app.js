@@ -2,8 +2,8 @@ import {
   onboardingPlan, judgeCheckin, replyFor, recoveryPlan, progressCard,
   streakSummary, excusePlan, emptyProofCounts, recordProof, makeDailyTarget,
   upsertHistory, nextProofChips, proofMode, targetTitleLine
-} from "./logic.js?v=20261229-2";
-import { UI_STRINGS, activeUiLanguages, normalizeUiLanguage, uiText } from "./i18n.js?v=20261229-2";
+} from "./logic.js?v=20261229-3";
+import { UI_STRINGS, activeUiLanguages, normalizeUiLanguage, uiText } from "./i18n.js?v=20261229-3";
 
 const $ = id => document.getElementById(id);
 const state = JSON.parse(localStorage.getItem("sankalp") || '{"history":[]}');
@@ -502,9 +502,9 @@ $("recordBtn").onclick = () => recordTo("resolution", $("recordBtn"), "voiceHint
 $("recordCheckin").onclick = () => recordTo("checkin", $("recordCheckin"), "checkinHint");
 $("recordExcuse").onclick = () => recordTo("excuseText", $("recordExcuse"), "excuseHint");
 
-// Feedback (bottom section): saved in this browser only, plus a prefilled
-// GitHub issue link so a tester can actually send it to the maker.
-// No server claim is made anywhere in this flow.
+// Feedback (bottom section): sent to the maker's inbox through
+// /api/feedback (destination hidden server-side), saved locally as a
+// backup, plus a prefilled GitHub issue link as a second route.
 let feedbackRating = 0;
 let feedbackInFlight = false;
 const starButtons = [...document.querySelectorAll(".star")];
@@ -519,7 +519,7 @@ starButtons.forEach(btn => {
     });
   };
 });
-$("sendFeedback").onclick = () => {
+$("sendFeedback").onclick = async () => {
   if (feedbackInFlight) return;
   const text = $("feedbackText").value.trim();
   if (!feedbackRating && !text) {
@@ -540,7 +540,18 @@ $("sendFeedback").onclick = () => {
   const link = $("feedbackGithub");
   link.href = `https://github.com/cunong05/sankalp-saathi/issues/new?title=${title}&body=${body}`;
   link.classList.remove("hidden");
-  $("feedbackHint").textContent = t("feedbackThanks");
+  $("feedbackHint").textContent = t("feedbackSending");
+  let sent = false;
+  try {
+    const resp = await fetch("/api/feedback", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ rating: feedbackRating, text, lang, website: $("feedbackWebsite").value })
+    });
+    sent = resp.ok;
+  } catch { sent = false; }
+  $("feedbackHint").textContent = t(sent ? "feedbackThanks" : "feedbackFailed");
+  if (!sent) { sendBtn.disabled = false; starButtons.forEach(b => { b.disabled = false; }); }
   feedbackInFlight = false;
 };
 

@@ -228,9 +228,9 @@ match(appSource, /audio\.onended = resolve;/);
 match(appSource, /speakInFlight = false;/);
 
 // Feedback section: strings in all six languages, double-tap guard,
-// local save only plus prefilled GitHub issue route, no server claim.
+// hidden-email route via /api/feedback, local backup, GitHub second route.
 for (const code of ["en", "hi", "bn", "mr", "te", "ta"]) {
-  for (const key of ["feedbackTitle", "feedbackIntro", "feedbackRatingLabel", "feedbackPlaceholder", "feedbackSend", "feedbackThanks", "feedbackGithub", "feedbackNeedInput"]) {
+  for (const key of ["feedbackTitle", "feedbackIntro", "feedbackRatingLabel", "feedbackPlaceholder", "feedbackSend", "feedbackThanks", "feedbackGithub", "feedbackNeedInput", "feedbackSending", "feedbackFailed"]) {
     eq(typeof uiText(code, key), "string");
     eq(uiText(code, key) === key, false);
   }
@@ -243,5 +243,14 @@ const indexSource = readFileSync(new URL("../index.html", import.meta.url), "utf
 match(indexSource, /id="feedbackCard"/);
 eq(indexSource.indexOf('id="feedbackCard"') > indexSource.indexOf('class="story"'), true);
 eq((indexSource.match(/class="star"/g) || []).length, 5);
+
+
+match(appSource, /fetch\("\/api\/feedback"/);
+const feedbackApi = readFileSync(new URL("../api/feedback.js", import.meta.url), "utf8");
+match(feedbackApi, /process\.env\.FEEDBACK_EMAIL/);
+eq(feedbackApi.includes("@gmail"), false);
+eq(appSource.includes("@gmail"), false);
+eq(indexSource.includes("@gmail"), false);
+match(feedbackApi, /rateLimited/);
 
 console.log(`ALL TESTS PASS (${n} assertions)`);
